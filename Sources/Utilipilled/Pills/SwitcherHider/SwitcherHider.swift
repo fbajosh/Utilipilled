@@ -28,10 +28,10 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
         controller = SwitcherController(registry: registry, exclusions: exclusions)
         super.init()
         appsMenu.delegate = self
-        registry.onChange = { [weak self] in
+        registry.onChange = { [weak self] activated in
             guard let self else { return }
             self.exclusions.refresh(self.registry.applications.values.map(\.record))
-            self.controller.refresh()
+            self.controller.refresh(activated: activated)
             if self.menuIsOpen { self.menuNeedsUpdate(self.appsMenu) }
             self.onChange?()
         }
@@ -164,6 +164,19 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
             entry.state = exclusions.showAfter == setting ? .on : .off
             if setting == .always { entry.toolTip = "Keep these apps visible after your other apps." }
         }
+        menu.addItem(.separator())
+        section("Hide apps after")
+        for delay in HiddenAppDelay.allCases {
+            let entry = menu.addItem(withTitle: delay.title, action: #selector(setHideAfter(_:)), keyEquivalent: "")
+            entry.target = self; entry.tag = delay.rawValue
+            entry.state = exclusions.hideAfter == delay ? .on : .off
+        }
+    }
+
+    @objc private func setHideAfter(_ sender: NSMenuItem) {
+        guard let delay = HiddenAppDelay(rawValue: sender.tag) else { return }
+        exclusions.hideAfter = delay
+        menuNeedsUpdate(appsMenu)
     }
 
     @objc private func setShowAfter(_ sender: NSMenuItem) {
@@ -174,7 +187,9 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
 
     @objc private func toggleApplication(_ sender: NSMenuItem) {
         guard let record = sender.representedObject as? ExcludedApplication else { return }
-        exclusions.toggle(record); controller.refresh()
+        exclusions.toggle(record)
+        controller.forgetActivation(of: record.bundleIdentifier)
+        controller.refresh()
         onChange?()
     }
 

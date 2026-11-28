@@ -23,6 +23,29 @@ enum HiddenAppReveal: Int, CaseIterable {
     }
 }
 
+enum HiddenAppDelay: Int, CaseIterable {
+    case immediate = 0, tenSeconds = 10, thirtySeconds = 30
+
+    var title: String { "\(rawValue) seconds" }
+}
+
+struct HiddenAppGrace {
+    private var activations: [String: TimeInterval] = [:]
+
+    mutating func activate(_ identifier: String, at now: TimeInterval) {
+        activations[identifier] = now
+    }
+
+    mutating func forget(_ identifier: String) { activations.removeValue(forKey: identifier) }
+
+    func visible(among marked: Set<String>, delay: HiddenAppDelay, at now: TimeInterval) -> Set<String> {
+        guard delay != .immediate else { return [] }
+        return Set(activations.compactMap { identifier, activation in
+            marked.contains(identifier) && now - activation < Double(delay.rawValue) ? identifier : nil
+        })
+    }
+}
+
 struct ExcludedApplication: Codable, Equatable {
     let bundleIdentifier: String
     var displayName: String
@@ -33,6 +56,10 @@ final class ExclusionStore {
     private let defaults: UserDefaults
     private(set) var records: [String: ExcludedApplication] = [:]
     var identifiers: Set<String> { Set(records.keys) }
+    var hideAfter: HiddenAppDelay {
+        get { HiddenAppDelay(rawValue: defaults.integer(forKey: "switcherHider.hideAfter")) ?? .immediate }
+        set { defaults.set(newValue.rawValue, forKey: "switcherHider.hideAfter") }
+    }
     var showAfter: HiddenAppReveal {
         get { HiddenAppReveal(rawValue: defaults.integer(forKey: "switcherHider.showAfter")) ?? .never }
         set { defaults.set(newValue.rawValue, forKey: "switcherHider.showAfter") }

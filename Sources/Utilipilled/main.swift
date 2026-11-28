@@ -1,6 +1,7 @@
 import AppKit
 import ServiceManagement
 import CameraQuietCore
+import ChargeOverride
 import Darwin
 
 let args = CommandLine.arguments
@@ -83,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var loginItem: NSMenuItem!
     private var workModeItem: NSMenuItem!
     private var workMode = UserDefaults.standard.bool(forKey: "workMode")
+    private var workModeTitle: String { workMode ? "Work mode" : "Normie mode" }
     private var pillHeadings: [NSMenuItem] = []
     private var pillNames: [String] {
         workMode
@@ -96,6 +98,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var percentageItem: NSMenuItem!
     private var percentageShortcutItem: NSMenuItem!
     private var thresholdItem: NSMenuItem!
+    private var chargeSeparator: NSMenuItem!
+    private var chargeToFullItem: NSMenuItem!
+    private var chargeRequestPending = false
     private var percentageErrorItem: NSMenuItem!
     private var switcherItem: NSMenuItem!
     private var switcherAppsItem: NSMenuItem!
@@ -122,16 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         @discardableResult
         func heading(_ title: String, primary: Bool = false) -> NSMenuItem {
             let entry = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
-            if primary {
-                let view = NSView(frame: NSRect(x: 0, y: 0, width: 250, height: 28))
-                let label = NSTextField(labelWithString: title)
-                label.font = .boldSystemFont(ofSize: 14)
-                label.textColor = .labelColor
-                label.frame = NSRect(x: 14, y: 4, width: 222, height: 20)
-                view.addSubview(label); entry.view = view
-            } else {
-                setHeading(entry, title: title)
-            }
+            setHeading(entry, title: title, primary: primary)
             return entry
         }
         // These key equivalents belong to the status item's menu, not the
@@ -140,7 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         menu.addItem(.separator())
         pillHeadings.append(heading(pillNames[0]))
         toggleItem = menu.addItem(withTitle: "Enable", action: #selector(toggle), keyEquivalent: "n")
-        menu.addItem(withTitle: "Restore sounds for this camera session", action: #selector(restore), keyEquivalent: "")
+        menu.addItem(withTitle: "Restore sounds for this session", action: #selector(restore), keyEquivalent: "")
         titleItem = menu.addItem(withTitle: status.title, action: nil, keyEquivalent: "")
         menu.addItem(withTitle: "Scope: all system alerts…", action: #selector(soundSettings), keyEquivalent: "")
         menu.addItem(.separator())
@@ -177,6 +173,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             let entry = thresholds.addItem(withTitle: target.rawValue, action: #selector(selectPercentageTarget(_:)), keyEquivalent: "")
             entry.tag = index; entry.target = self
         }
+        chargeSeparator = .separator()
+        thresholds.addItem(chargeSeparator)
+        chargeToFullItem = thresholds.addItem(withTitle: "Charge to Full Now",
+                                               action: #selector(chargeToFullNow), keyEquivalent: "")
+        chargeToFullItem.target = self
+        chargeSeparator.isHidden = true
+        chargeToFullItem.isHidden = true
+        thresholds.delegate = self
         thresholdItem.submenu = thresholds
         percentageErrorItem = menu.addItem(withTitle: "", action: nil, keyEquivalent: "")
         percentageErrorItem.isHidden = true
@@ -191,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         menu.addItem(.separator())
         heading("Utilipilled")
         loginItem = menu.addItem(withTitle: "Launch at login", action: #selector(login), keyEquivalent: "")
-        workModeItem = menu.addItem(withTitle: "Work mode", action: #selector(toggleWorkMode), keyEquivalent: "w")
+        workModeItem = menu.addItem(withTitle: workModeTitle, action: #selector(toggleWorkMode), keyEquivalent: "w")
         menu.addItem(withTitle: "About Utilipilled…", action: #selector(about), keyEquivalent: "")
         menu.addItem(withTitle: "Quit Utilipilled", action: #selector(quit), keyEquivalent: "q")
         for entry in menu.items where entry.action != nil { entry.target = self }
@@ -222,6 +226,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }
     }
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === thresholdItem.submenu {
+            let available: Bool
+            if !chargeRequestPending, let battery = PercentageHiderPill.battery(),
+               battery.onExternalPower, battery.level < 100 {
+                available = UCChargeToFullAvailable(battery.charging)
+            } else {
+                available = false
+            }
+            chargeToFullItem.isHidden = !available
+            chargeSeparator.isHidden = !available
+            return
+        }
         percentageHider.refreshBatteryStatus()
         updatePercentageItem()
         switcherHider.checkAvailability()
@@ -229,6 +245,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         claudeTargetItem.title = ClaudeTarget.title(label: claudeLabel)
     }
     func menuWillOpen(_ menu: NSMenu) {
+        guard menu === item.menu else { return }
         refreshClipboardReadout()
         claudeTargetTimer?.invalidate()
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
@@ -258,6 +275,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     }
 
     func menuDidClose(_ menu: NSMenu) {
+        guard menu === item.menu else { return }
         clipboardRead?.cancel()
         clipboardRead = nil
         clipboardRequestID = nil
@@ -298,15 +316,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         switcherItem.title = switcherHider.enabled ? "Disable" : "Enable"
         updateHiddenAppsTitle()
         switcherItem.toolTip = switcherHider.errorMessage ?? "Development preview; native parity validation is pending."
+        workModeItem.title = workModeTitle
         workModeItem.state = workMode ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         item.menu?.update()
     }
-    private func setHeading(_ entry: NSMenuItem, title: String) {
+    private func setHeading(_ entry: NSMenuItem, title: String, primary: Bool = false) {
         entry.title = title
         entry.attributedTitle = NSAttributedString(string: title, attributes: [
-            .font: NSFont.boldSystemFont(ofSize: 12),
-            .foregroundColor: NSColor.secondaryLabelColor
+            .font: NSFont.boldSystemFont(ofSize: primary ? 14 : 12),
+            .foregroundColor: primary ? NSColor.labelColor : NSColor.secondaryLabelColor
         ])
     }
 
@@ -327,8 +346,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         if #available(macOS 14.0, *) {
             percentageItem.badge = battery.map { battery in
                 let percentage = "\(Int(battery.level.rounded()))%"
-                let status = battery.charging ? " · charging" : (battery.onExternalPower ? " · plugged in" : "")
+                let status = battery.charging ? " ⚡\u{FE0E}" : (battery.onExternalPower ? " AC" : "")
                 return NSMenuItemBadge(string: percentage + status)
+            }
+            percentageItem.toolTip = battery.map { battery in
+                let status = battery.charging ? ", charging" : (battery.onExternalPower ? ", plugged in" : "")
+                return "Battery: \(Int(battery.level.rounded()))%" + status
             }
             return
         }
@@ -410,6 +433,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     @objc private func togglePercentageHider() {
         percentageHider.setEnabled(!percentageHider.enabled); render()
     }
+    @objc private func chargeToFullNow() {
+        guard !chargeRequestPending else { return }
+        chargeRequestPending = true
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let accepted: Bool
+            if let battery = PercentageHiderPill.battery(), battery.onExternalPower, battery.level < 100 {
+                accepted = UCRequestChargeToFull(battery.charging)
+            } else {
+                accepted = false
+            }
+            DispatchQueue.main.async { [weak self] in
+                self?.chargeRequestPending = false
+                guard self?.quitting == false, !accepted else { return }
+                let alert = NSAlert()
+                alert.messageText = "Could not start charging to full"
+                alert.informativeText = "macOS did not accept a temporary charging override. Check the Battery menu for the current charging status."
+                alert.runModal()
+            }
+        }
+    }
+
     @objc private func selectPercentageThreshold(_ sender: NSMenuItem) {
         percentageHider.setThreshold(sender.tag); render()
     }

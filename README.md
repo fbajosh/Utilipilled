@@ -21,7 +21,7 @@ Open Utilipilled and click its menu-bar icon. The icon stays visible while the a
 
 The icon switches to its active artwork when NotificationRot is suppressing alerts, CaffeinePilled or SwitcherMogged is enabled, or PowerYeeted is hiding a battery item.
 
-**Work mode** sits below **Launch at login** and starts off. Turn it on for plain-language labels. Utilipilled remembers your choice.
+The mode toggle sits below **Launch at login**. It reads **Normie mode** by default. Turn it on for plain-language labels and the toggle changes to **Work mode**. Utilipilled remembers your choice.
 
 These shortcuts work while the Utilipilled menu is open:
 
@@ -31,7 +31,7 @@ These shortcuts work while the Utilipilled menu is open:
 | ⌘C | CaffeinePilled | Keep screen awake |
 | ⌘B | PowerYeeted | Hide battery info |
 | ⌘S | SwitcherMogged | Organize switcher apps |
-| ⌘W | Work mode | Work mode |
+| ⌘W | Normie mode | Work mode |
 
 The first four shortcuts toggle their pill. Work mode also renames the readouts to **Claude usage target** and **Clipboard length**.
 
@@ -40,7 +40,7 @@ The first four shortcuts toggle their pill. Work mode also renames the readouts 
 NotificationRot is enabled by default. It mutes **system alert volume** while a camera is active and restores your previous setting about two seconds after the last camera stops. Notification banners and badges stay visible. Call and media volume are unchanged.
 
 - **Disable** restores sounds and turns off automatic quieting.
-- **Restore sounds for this camera session** restores alert volume and pauses quieting until all cameras are idle. If you raise alert volume yourself during a session, Utilipilled keeps your new setting for that session.
+- **Restore sounds for this session** restores alert volume and pauses quieting until all cameras are idle. If you raise alert volume yourself during a session, Utilipilled keeps your new setting for that session.
 - **Scope: all system alerts…** opens macOS Sound settings.
 
 Camera detection depends on the driver, so external and virtual cameras may behave differently. Screen sharing alone doesn't trigger quieting. Apps that play alerts as media can still make sound.
@@ -61,7 +61,7 @@ Quitting releases sleep prevention. Relaunching resumes an unexpired timed sessi
 
 PowerYeeted frees up space in the macOS menu bar by hiding the battery percentage, battery icon, or both when the battery is at or above a level you choose. It brings them back automatically when the battery drops below that level.
 
-With the default settings, choosing **Enable** hides the percentage at **90% or higher**, leaves the battery icon visible, and brings the percentage back at **89%**. You can check the live percentage anytime in PowerYeeted’s **Disable** row. The badge also shows **charging** or **plugged in** when applicable. On macOS 13, the readout uses a bolt for charging and a plug for external power while the battery is idle.
+With the default settings, choosing **Enable** hides the percentage at **90% or higher**, leaves the battery icon visible, and brings the percentage back at **89%**. You can check the live percentage anytime in PowerYeeted’s **Disable** row. The badge shows a bolt while charging or **AC** when plugged in without charging. On macOS 13, the readout uses a bolt for charging and a plug for external power while the battery is idle.
 
 Set three independent options in the **Threshold** submenu:
 
@@ -73,11 +73,16 @@ Set three independent options in the **Threshold** submenu:
 
 PowerYeeted starts disabled, with **90%**, **Always**, and **Percentage** selected. Changing what it hides restores the old target's setting. Disabling or quitting restores your original battery display settings.
 
+
+On supported Apple silicon Macs running macOS 26.4 or later in the 26 series, or macOS 27, **Threshold → Charge to Full Now** appears when macOS offers a temporary charging override. The saved charge limit stays in place.
+
 ### SwitcherMogged (preview)
 
 SwitcherMogged replaces Command-Tab so you can hide or deprioritize apps. It's disabled by default and requires macOS 26 or 27 on Apple silicon. Choose **Enable**, grant Accessibility if prompted, then choose **Enable** again.
 
 Check apps under **Hide apps → Running** or **Not running**. Your choices persist across relaunches and while SwitcherMogged is disabled. The **Hide apps** row lists checked running apps in switcher order, most recently used first. If the list is too wide, it shows as many names as fit followed by **& N more**, or just the total if no names fit.
+
+**Hide apps → Hide apps after** controls how long a checked app stays in the main switcher order after it comes to the foreground. Choose **0 seconds** (default), **10 seconds**, or **30 seconds**. Each activation restarts that app’s timer. When the timer expires, its usual hidden or deprioritized behavior resumes the next time you open the switcher.
 
 Use **Hide apps → Show hidden apps** to choose when checked apps appear:
 

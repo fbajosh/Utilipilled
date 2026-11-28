@@ -7,9 +7,10 @@ final class SwitcherController {
     private let activator = ApplicationActivator()
     var onEvent: ((SwitcherEvent) -> Void)?
     private(set) var session = SwitcherSession()
-    private var eligible: [SwitcherApplication] = []
-    private var hidden: [SwitcherApplication] = []
-    private var foreground: pid_t?
+    private var orderedApplications: [SwitcherApplication] = []
+    private var grace = HiddenAppGrace()
+    private var sessionGrace: Set<String> = []
+    private let uptime: () -> TimeInterval
     private var generation = 0
     private var eventSession = 0
     private var renderPending = false
@@ -17,7 +18,9 @@ final class SwitcherController {
     private var activationObserver: NSObjectProtocol?
     private var activationGeneration = 0
 
-    init(registry: ApplicationRegistry, exclusions: ExclusionStore) {
+    init(registry: ApplicationRegistry, exclusions: ExclusionStore,
+         uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+        self.uptime = uptime
         self.registry = registry; self.exclusions = exclusions
         panel.onActivate = { [weak self] pid in
             guard let self, self.session.applications.contains(pid) else { return }
@@ -33,25 +36,45 @@ final class SwitcherController {
         panel.onDrop = { [weak self] urls, pid in self?.drop(urls, on: pid) ?? false }
     }
 
-    func refresh() {
-        let all = registry.ordered(excluding: [])
-        let excluded = exclusions.identifiers
-        eligible = all.filter { !excluded.contains($0.record.bundleIdentifier) }
-        hidden = all.filter { excluded.contains($0.record.bundleIdentifier) }
-        foreground = registry.frontmost
+    func refresh(activated: pid_t? = nil) {
+        orderedApplications = registry.ordered(excluding: [])
+        let marked = exclusions.identifiers
+        if let activated, let identifier = registry.applications[activated]?.record.bundleIdentifier,
+           marked.contains(identifier), exclusions.hideAfter != .immediate {
+            grace.activate(identifier, at: uptime())
+        }
         if session.isActive {
-            session.retain(Set((session.hasRevealedHiddenApplications ? all : eligible).map(\.pid)),
-                           hiddenEligible: Set(hidden.map(\.pid)))
+            // Keep the grace snapshot until Command is released so a timer
+            // expiring mid-cycle cannot move the current selection.
+            let excluded = marked.subtracting(sessionGrace)
+            let hidden = orderedApplications.filter { excluded.contains($0.record.bundleIdentifier) }
+            let hiddenPIDs = Set(hidden.map(\.pid))
+            let running = Set(orderedApplications.map(\.pid))
+            session.retain(session.hasRevealedHiddenApplications ? running : running.subtracting(hiddenPIDs),
+                           hiddenEligible: hiddenPIDs)
             if !session.isActive { cancel() }
             else { scheduleRender() }
         }
     }
 
+    func forgetActivation(of identifier: String) {
+        grace.forget(identifier)
+        sessionGrace.remove(identifier)
+    }
+
     func begin(backward: Bool) -> Bool {
         activator.cancelPendingOverview()
         eventSession += 1; emit(.invocation)
-        session.begin(eligible.map(\.pid), frontmost: foreground, backward: backward,
-                      hidden: hidden.map(\.pid), showAfter: exclusions.showAfter)
+        let marked = exclusions.identifiers
+        sessionGrace = grace.visible(among: marked, delay: exclusions.hideAfter, at: uptime())
+        let excluded = marked.subtracting(sessionGrace)
+        var visible: [pid_t] = [], hidden: [pid_t] = []
+        for application in orderedApplications {
+            if excluded.contains(application.record.bundleIdentifier) { hidden.append(application.pid) }
+            else { visible.append(application.pid) }
+        }
+        session.begin(visible, frontmost: registry.frontmost, backward: backward,
+                      hidden: hidden, showAfter: exclusions.showAfter)
         // Consume an invocation with no eligible apps without exposing excluded apps.
         guard session.isActive else { cancel(); return true }
         generation += 1
