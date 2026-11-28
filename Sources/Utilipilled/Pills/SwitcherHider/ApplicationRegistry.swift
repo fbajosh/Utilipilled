@@ -12,7 +12,7 @@ final class ApplicationRegistry {
     private(set) var history = ApplicationHistory()
     private(set) var nativeOrderAvailable = false
     private(set) var frontmost: pid_t?
-    var onChange: (() -> Void)?
+    var onChange: ((pid_t?) -> Void)?
     private var observers: [NSObjectProtocol] = []
     private var policyTimer: Timer?
     private var icons: [URL: NSImage] = [:]
@@ -81,7 +81,7 @@ final class ApplicationRegistry {
         let seed = (initialOrder ?? []).filter { next[$0] != nil } + next.keys.sorted().filter { !(initialOrder ?? []).contains($0) }
         frontmost = activated ?? NSWorkspace.shared.frontmostApplication?.processIdentifier
         history.synchronize(seed, frontmost: frontmost)
-        onChange?()
+        onChange?(activated)
     }
 
     func ordered(excluding identifiers: Set<String>) -> [SwitcherApplication] {

@@ -170,7 +170,7 @@ final class PercentageHiderPill {
             DispatchQueue.main.async { completion(failure) }
         }
     }
-    private static func battery() -> (level: Double, charging: Bool, onExternalPower: Bool)? {
+    static func battery() -> (level: Double, charging: Bool, onExternalPower: Bool)? {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
         for source in sources {

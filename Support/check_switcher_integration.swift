@@ -35,7 +35,7 @@ import AppKit
         precondition(!pill.enabled && !defaults.bool(forKey: "switcherHider.enabled"))
         pill.menuNeedsUpdate(pill.appsMenu)
         let separators = pill.appsMenu.items.indices.filter { pill.appsMenu.items[$0].isSeparatorItem }
-        precondition(separators.count == 2)
+        precondition(separators.count == 3)
         let separator = separators[0]
         precondition(pill.appsMenu.items[0].title == "Running")
         precondition(pill.appsMenu.items[separator + 1].title == "Not running")
@@ -45,7 +45,7 @@ import AppKit
         precondition(stopped.allSatisfy { $0.state == .on })
         let titles = pill.appsMenu.items[1..<separator].map(\.title)
         precondition(titles == titles.sorted { $0.localizedStandardCompare($1) == .orderedAscending })
-        let choices = Array(pill.appsMenu.items[(separators[1] + 2)...])
+        let choices = Array(pill.appsMenu.items[(separators[1] + 2)..<separators[2]])
         precondition(choices.map(\.title) == ["Always", "At end of first cycle", "After start of second cycle", "At end of second cycle", "Never"])
         precondition(choices.filter { $0.state == .on }.map(\.title) == ["Never"])
         pill.appsMenu.performActionForItem(at: separators[1] + 2)
@@ -54,6 +54,15 @@ import AppKit
         pill.appsMenu.performActionForItem(at: separators[1] + 4)
         precondition(ExclusionStore(defaults: defaults).showAfter == .startOfSecondCycle)
         precondition(pill.appsMenu.items.filter { $0.state == .on && $0.action == choices[1].action }.map(\.title) == ["After start of second cycle"])
+        let delayStart = separators[2] + 2
+        let delays = pill.appsMenu.items[delayStart...]
+        precondition(pill.appsMenu.items[delayStart - 1].title == "Hide apps after")
+        precondition(pill.appsMenu.items.allSatisfy { $0.submenu == nil })
+        precondition(delays.map(\.title) == ["0 seconds", "10 seconds", "30 seconds"])
+        precondition(delays.filter { $0.state == .on }.map(\.title) == ["0 seconds"])
+        pill.appsMenu.performActionForItem(at: delayStart + 2)
+        precondition(ExclusionStore(defaults: defaults).hideAfter == .thirtySeconds)
+        precondition(pill.appsMenu.items[delayStart...].filter { $0.state == .on }.map(\.title) == ["30 seconds"])
         precondition(pill.hideAppsMenuTitle(maximumWidth: 1000) == "Hide apps: 0")
         let names = ["Spotify", "Messages", "A very long third application name"]
         let allNames = "Hide apps: Spotify, Messages, A very long third application name"
@@ -144,6 +153,44 @@ import AppKit
         revealController.refresh()
         precondition(hiddenPIDs.isSubset(of: Set(revealController.session.applications)))
         revealController.cancel()
+        let hiddenPID = running.last!.pid
+        let expectedOrder = registry.ordered(excluding: []).map(\.pid)
+        revealStore.showAfter = .never
+        revealStore.hideAfter = .thirtySeconds
+        var clock: TimeInterval = 100
+        let timedController = SwitcherController(registry: registry, exclusions: revealStore, uptime: { clock })
+        timedController.refresh()
+        precondition(timedController.begin(backward: false))
+        precondition(!timedController.session.applications.contains(hiddenPID))
+        timedController.cancel()
+        timedController.refresh(activated: hiddenPID)
+        clock = 125
+        timedController.refresh(activated: hiddenPID) // Reopening resets its deadline to 155.
+        clock = 154.99
+        precondition(timedController.begin(backward: false))
+        precondition(timedController.session.applications == expectedOrder)
+        clock = 155
+        timedController.refresh()
+        precondition(timedController.session.applications.contains(hiddenPID)) // Keep the active cycle stable.
+        timedController.cancel()
+        precondition(timedController.begin(backward: false))
+        precondition(!timedController.session.applications.contains(hiddenPID))
+        timedController.cancel()
+        revealStore.hideAfter = .tenSeconds
+        timedController.refresh(activated: hiddenPID)
+        clock = 164.99
+        precondition(timedController.begin(backward: false))
+        precondition(timedController.session.applications.contains(hiddenPID))
+        timedController.cancel()
+        clock = 165
+        precondition(timedController.begin(backward: false))
+        precondition(!timedController.session.applications.contains(hiddenPID))
+        timedController.cancel()
+        revealStore.hideAfter = .immediate
+        timedController.refresh(activated: hiddenPID)
+        precondition(timedController.begin(backward: false))
+        precondition(!timedController.session.applications.contains(hiddenPID))
+        timedController.cancel()
         revealStore.toggle(hiddenRecord)
         revealStore.showAfter = previousReveal
         lifecycle(defaults: defaults)
@@ -178,7 +225,7 @@ import AppKit
         var changes = 0
         var registry: ApplicationRegistry? = ApplicationRegistry(runningApplications: { reads += 1; return snapshot })
         weak var releasedRegistry = registry
-        registry!.onChange = { changes += 1 }
+        registry!.onChange = { _ in changes += 1 }
         registry!.start()
         precondition(!registry!.applications.isEmpty)
         let baseline = changes
