@@ -30,18 +30,26 @@ enum HiddenAppDelay: Int, CaseIterable {
 }
 
 struct HiddenAppGrace {
-    private var activations: [String: TimeInterval] = [:]
+    private var frontmost: String?
+    private var departures: [String: TimeInterval] = [:]
 
-    mutating func activate(_ identifier: String, at now: TimeInterval) {
-        activations[identifier] = now
+    mutating func updateFrontmost(_ identifier: String?, at now: TimeInterval) {
+        guard identifier != frontmost else { return }
+        if let frontmost { departures[frontmost] = now }
+        frontmost = identifier
     }
 
-    mutating func forget(_ identifier: String) { activations.removeValue(forKey: identifier) }
+    mutating func forget(_ identifier: String) {
+        departures.removeValue(forKey: identifier)
+        if frontmost == identifier { frontmost = nil }
+    }
 
     func visible(among marked: Set<String>, delay: HiddenAppDelay, at now: TimeInterval) -> Set<String> {
         guard delay != .immediate else { return [] }
-        return Set(activations.compactMap { identifier, activation in
-            marked.contains(identifier) && now - activation < Double(delay.rawValue) ? identifier : nil
+        return Set(marked.filter { identifier in
+            if identifier == frontmost { return true }
+            guard let departure = departures[identifier] else { return false }
+            return now - departure < Double(delay.rawValue)
         })
     }
 }

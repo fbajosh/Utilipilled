@@ -36,13 +36,11 @@ final class SwitcherController {
         panel.onDrop = { [weak self] urls, pid in self?.drop(urls, on: pid) ?? false }
     }
 
-    func refresh(activated: pid_t? = nil) {
+    func refresh() {
         orderedApplications = registry.ordered(excluding: [])
         let marked = exclusions.identifiers
-        if let activated, let identifier = registry.applications[activated]?.record.bundleIdentifier,
-           marked.contains(identifier), exclusions.hideAfter != .immediate {
-            grace.activate(identifier, at: uptime())
-        }
+        let frontmost = registry.frontmost.flatMap { registry.applications[$0]?.record.bundleIdentifier }
+        grace.updateFrontmost(frontmost.flatMap { marked.contains($0) ? $0 : nil }, at: uptime())
         if session.isActive {
             // Keep the grace snapshot until Command is released so a timer
             // expiring mid-cycle cannot move the current selection.
@@ -57,7 +55,7 @@ final class SwitcherController {
         }
     }
 
-    func forgetActivation(of identifier: String) {
+    func forgetGrace(for identifier: String) {
         grace.forget(identifier)
         sessionGrace.remove(identifier)
     }
