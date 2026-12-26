@@ -28,10 +28,10 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
         controller = SwitcherController(registry: registry, exclusions: exclusions)
         super.init()
         appsMenu.delegate = self
-        registry.onChange = { [weak self] activated in
+        registry.onChange = { [weak self] in
             guard let self else { return }
             self.exclusions.refresh(self.registry.applications.values.map(\.record))
-            self.controller.refresh(activated: activated)
+            self.controller.refresh()
             if self.menuIsOpen { self.menuNeedsUpdate(self.appsMenu) }
             self.onChange?()
         }
@@ -188,7 +188,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
     @objc private func toggleApplication(_ sender: NSMenuItem) {
         guard let record = sender.representedObject as? ExcludedApplication else { return }
         exclusions.toggle(record)
-        controller.forgetActivation(of: record.bundleIdentifier)
+        controller.forgetGrace(for: record.bundleIdentifier)
         controller.refresh()
         onChange?()
     }

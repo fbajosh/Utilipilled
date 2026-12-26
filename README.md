@@ -82,7 +82,7 @@ SwitcherMogged replaces Command-Tab so you can hide or deprioritize apps. It's d
 
 Check apps under **Hide apps → Running** or **Not running**. Your choices persist across relaunches and while SwitcherMogged is disabled. The **Hide apps** row lists checked running apps in switcher order, most recently used first. If the list is too wide, it shows as many names as fit followed by **& N more**, or just the total if no names fit.
 
-**Hide apps → Hide apps after** controls how long a checked app stays in the main switcher order after it comes to the foreground. Choose **0 seconds** (default), **10 seconds**, or **30 seconds**. Each activation restarts that app’s timer. When the timer expires, its usual hidden or deprioritized behavior resumes the next time you open the switcher.
+**Hide apps → Hide apps after** controls how long a checked app stays in the main switcher order after you switch away from it. Choose **0 seconds** (default), **10 seconds**, or **30 seconds**. With a delay set, the app stays in the main order while you use it, and each switch away starts a fresh countdown. When the timer expires, its usual hidden or deprioritized behavior resumes the next time you open the switcher.
 
 Use **Hide apps → Show hidden apps** to choose when checked apps appear:
 
