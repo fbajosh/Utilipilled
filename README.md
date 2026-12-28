@@ -2,7 +2,7 @@
 
 Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. The menu also shows how far you are into Claude's weekly usage window and how much is on your clipboard.
 
-## 2.2.0 preview
+## 2.2.1 preview
 
 This branch contains BatchPlease and StatisticsSeven for soak testing. Both are under **OTHER PILLS** in the Utilipilled menu, or **Other tools** in Work mode. The Homebrew and GitHub downloads below install the current public release. To try these features, use a local preview build from this branch.
 

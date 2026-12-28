@@ -139,7 +139,7 @@ struct MetricReading {
 
     private static func percentage(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "—" }
-        return "\(Int(min(100, max(0, value)).rounded())) %"
+        return "\(Int(min(100, max(0, value)).rounded()))%"
     }
 
     static func rate(_ value: Double?) -> String {

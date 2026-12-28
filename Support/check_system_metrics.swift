@@ -66,10 +66,10 @@ import Foundation
         for mode in MenuBarDisplay.metrics { _ = native.read(mode) }
         Thread.sleep(forTimeInterval: 0.15)
         let combined = native.read(.cpuAndRAM)
-        precondition(combined.first.label == "CPU" && combined.first.value.hasSuffix(" %"))
-        precondition(combined.second.label == "RAM" && combined.second.value.hasSuffix(" %"))
+        precondition(combined.first.label == "CPU" && combined.first.value.hasSuffix("%"))
+        precondition(combined.second.label == "RAM" && combined.second.value.hasSuffix("%"))
         let bounded = MetricReading.reading(.cpuAndRAM, cpu: 99.8, ram: 6)
-        precondition(bounded.first.value == "100 %" && bounded.second.value == "6 %")
+        precondition(bounded.first.value == "100%" && bounded.second.value == "6%")
         print("Metrics settings, cycle sequence, minimum selection, counter deltas, units and native CPU/memory checks passed")
     }
 }

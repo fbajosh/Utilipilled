@@ -7,7 +7,7 @@ final class MenuBarDisplayController: NSObject {
     ]
     private static let itemPadding: CGFloat = 10
     private static let throughputWidth = measuredWidth(["↑ 999 MB/s", "↓ 999 MB/s", "R 999 MB/s", "W 999 MB/s"])
-    private static let cpuAndRAMWidth = measuredWidth(["CPU 100 %", "RAM 100 %"])
+    private static let cpuAndRAMWidth = measuredWidth(["CPU 100%", "RAM 100%"])
 
     let menu = NSMenu(title: "Menu bar display")
     private weak var item: NSStatusItem?
