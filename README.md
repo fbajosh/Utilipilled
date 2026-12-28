@@ -2,6 +2,13 @@
 
 Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. The menu also shows how far you are into Claude's weekly usage window and how much is on your clipboard.
 
+## 2.2.0 preview
+
+This branch contains BatchPlease and StatisticsSeven for soak testing. Both are under **OTHER PILLS** in the Utilipilled menu, or **Other tools** in Work mode. The Homebrew and GitHub downloads below install the current public release. To try these features, use a local preview build from this branch.
+
+- For [BatchPlease](#batchplease), try a rename on a few sample files, check the preview, apply the rename, and undo it.
+- For [StatisticsSeven](#statisticsseven), try **Cycle** with **With cycle** selected under **Refresh rate**. Check that the item stays the same width and that the selected displays and timing carry over after relaunch.
+
 ## Install
 
 Requires macOS 13 or later and an Apple silicon Mac. SwitcherMogged is an opt-in preview for macOS 26 and 27.
@@ -105,6 +112,8 @@ Review the original and new names before applying. Turn on **Number duplicate na
 ### StatisticsSeven
 
 Choose **StatisticsSeven** to show network throughput, disk activity, or CPU and RAM usage in Utilipilled’s existing menu bar item. **Default** restores the pill icon. **Cycle** rotates the enabled displays at a fixed width. Use **Interval** to set the rotation speed and **Display** to choose what rotates. The default cycle includes all three metric displays and changes every five seconds. **Refresh rate** defaults to one second. In Cycle mode, it offers rates faster than the rotation interval and **With cycle** to refresh only on each rotation.
+
+Each readout puts labels on the left and values on the right. Network and disk rates show one decimal below 10 in the displayed unit and round to whole numbers from 10 up.
 
 ### ClaudeMaxxing
 
