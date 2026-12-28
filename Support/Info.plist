@@ -24,6 +24,8 @@
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Utilipilled reads the items selected in Finder when you open Batch Rename.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

@@ -33,7 +33,7 @@ These shortcuts work while the Utilipilled menu is open:
 | ⌘S | SwitcherMogged | Organize switcher apps |
 | ⌘W | Normie mode | Work mode |
 
-The first four shortcuts toggle their pill. Work mode also renames the readouts to **Claude usage target** and **Clipboard length**.
+The first four shortcuts toggle their pill. In Work mode, **OTHER PILLS** becomes **Other tools**, **BatchPlease** becomes **Batch Tools**, and **StatisticsSeven** becomes **Activity Statistics**. The readouts become **Claude usage target** and **Clipboard length**.
 
 ### NotificationRot
 
@@ -95,6 +95,16 @@ Use **Hide apps → Show hidden apps** to choose when checked apps appear:
 | **Never** (default) | Keep checked apps out of the switcher. |
 
 Cycle counts reset when you release Command or cancel. Either direction counts, and reversing partway through a cycle backtracks. If every running app is checked, any mode that reveals them shows them immediately. If interception can't start or stops working, the native shortcut remains available. Some native behaviors are still being tested. [SwitcherMogged validation status](docs/SWITCHER_HIDER_VALIDATION.md).
+
+### BatchPlease
+
+Select files or folders in Finder, then choose **BatchPlease → Batch rename…**. Replace text with literal, wildcard, or regex matching, add a prefix or suffix, or format names with an index, counter, or date. Extensions are preserved by default. In wildcard patterns, `*` captures any text and `?` captures one character. Use `$1`, `$2`, and so on in wildcard or regex replacements.
+
+Review the original and new names before applying. Turn on **Number duplicate names** to add suffixes like ` (1)` and ` (2)` when multiple items would get the same name in one folder. Numbering is off by default. The app blocks remaining conflicts and can undo the last successful batch until it quits. macOS may ask for Finder Automation access the first time you open Batch Rename.
+
+### StatisticsSeven
+
+Choose **StatisticsSeven** to show network throughput, disk activity, or CPU and RAM usage in Utilipilled’s existing menu bar item. **Default** restores the pill icon. **Cycle** rotates the enabled displays at a fixed width. Use **Interval** to set the rotation speed and **Display** to choose what rotates. The default cycle includes all three metric displays and changes every five seconds. **Refresh rate** defaults to one second. In Cycle mode, it offers rates faster than the rotation interval and **With cycle** to refresh only on each rotation.
 
 ### ClaudeMaxxing
 

@@ -18,3 +18,9 @@ swiftc -module-cache-path .build/module-cache Sources/Utilipilled/Pills/Switcher
 .build/SwitcherHiderChecks
 
 python3 Support/test_switcher_measurements.py
+
+swiftc -module-cache-path .build/module-cache Sources/Utilipilled/Pills/BatchPlease/RenameEngine.swift Support/check_batch_rename.swift -o .build/BatchRenameChecks
+.build/BatchRenameChecks
+
+swiftc -module-cache-path .build/module-cache Sources/Utilipilled/Pills/StatisticsSeven/SystemMetrics.swift Support/check_system_metrics.swift -framework IOKit -o .build/SystemMetricChecks
+.build/SystemMetricChecks

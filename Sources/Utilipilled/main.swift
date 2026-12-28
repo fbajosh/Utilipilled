@@ -65,6 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private let keepAwake = KeepAwakePill()
     private let percentageHider = PercentageHiderPill()
     private let switcherHider = SwitcherHiderPill()
+    private let batchPlease = BatchPlease()
+    private var menuBarDisplay: MenuBarDisplayController!
     private var lock: InstanceLock?
     private var observers: [NSObjectProtocol] = []
     private var signals: [DispatchSourceSignal] = []
@@ -88,9 +90,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var pillHeadings: [NSMenuItem] = []
     private var pillNames: [String] {
         workMode
-            ? ["Mute notifications on video", "Keep screen awake", "Hide battery info", "Organize switcher apps"]
-            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "SwitcherMogged"]
+            ? ["Mute notifications on video", "Keep screen awake", "Hide battery info", "Organize switcher apps", "Other tools"]
+            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "SwitcherMogged", "OTHER PILLS"]
     }
+    private var batchLabel: String { workMode ? "Batch Tools" : "BatchPlease" }
+    private var statisticsLabel: String { workMode ? "Activity Statistics" : "StatisticsSeven" }
     private var claudeLabel: String { workMode ? "Claude usage target" : "ClaudeMaxxing" }
     private var clipboardLabel: String { workMode ? "Clipboard length" : SkibidiClipboard.label }
     private var titleItem: NSMenuItem!
@@ -104,6 +108,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var percentageErrorItem: NSMenuItem!
     private var switcherItem: NSMenuItem!
     private var switcherAppsItem: NSMenuItem!
+    private var batchItem: NSMenuItem!
+    private var statisticsItem: NSMenuItem!
     private var claudeTargetItem: NSMenuItem!
     private var claudeTargetTimer: Timer?
     private var clipboardItem: NSMenuItem!
@@ -124,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         item.autosaveName = "Utilipilled"
         item.isVisible = true
         let menu = NSMenu()
+        menuBarDisplay = MenuBarDisplayController(item: item)
         @discardableResult
         func heading(_ title: String, primary: Bool = false) -> NSMenuItem {
             let entry = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
@@ -190,6 +197,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         switcherAppsItem = menu.addItem(withTitle: "Hide apps: 0", action: nil, keyEquivalent: "")
         switcherAppsItem.submenu = switcherHider.appsMenu
         menu.addItem(.separator())
+        pillHeadings.append(heading(pillNames[4]))
+        batchItem = menu.addItem(withTitle: batchLabel, action: nil, keyEquivalent: "")
+        batchItem.submenu = batchPlease.menu
+        statisticsItem = menu.addItem(withTitle: statisticsLabel, action: nil, keyEquivalent: "")
+        statisticsItem.submenu = menuBarDisplay.menu
         claudeTargetItem = menu.addItem(withTitle: ClaudeTarget.title(label: claudeLabel), action: nil, keyEquivalent: "")
         clipboardItem = menu.addItem(withTitle: clipboardLabel, action: nil, keyEquivalent: "")
         menu.addItem(.separator())
@@ -212,8 +224,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         switcherHider.onChange = { [weak self] in self?.render() }
         render(); engine.start(); percentageHider.start(); switcherHider.start()
         let center = NSWorkspace.shared.notificationCenter
-        observers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in self?.engine.sleep(true) })
-        observers.append(center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in self?.engine.sleep(false); self?.keepAwake.checkExpiration() })
+        observers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.engine.sleep(true)
+            self?.menuBarDisplay.setSleeping(true)
+        })
+        observers.append(center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.engine.sleep(false)
+            self?.keepAwake.checkExpiration()
+            self?.menuBarDisplay.setSleeping(false)
+        })
         observers.append(center.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { _ in NSApp.terminate(nil) })
         for sig in [SIGTERM, SIGINT] {
             signal(sig, SIG_IGN)
@@ -282,7 +301,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         claudeTargetTimer?.invalidate(); claudeTargetTimer = nil
     }
     private func render() {
-        item.button?.image = MenuBarIcon.image(active: keepAwake.isEnabled || status.quiet || percentageHider.isHiding || switcherHider.enabled)
+        let active = keepAwake.isEnabled || status.quiet || percentageHider.isHiding || switcherHider.enabled
         let names = pillNames
         let description = """
         Utilipilled
@@ -291,8 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         \(names[2]): \(percentageHider.isHiding ? "hiding" : "not hiding")
         \(names[3]): \(switcherHider.enabled ? "on" : "off")
         """
-        item.button?.toolTip = description
-        item.button?.setAccessibilityLabel(description)
+        menuBarDisplay.updateOriginal(image: MenuBarIcon.image(active: active), description: description)
         titleItem.title = "Status: " + menuContinuation(status.title)
         awakeItem.title = keepAwake.isEnabled ? "Disable" : "Enable"
         toggleItem.title = enabled ? "Disable" : "Enable"
@@ -333,6 +351,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         workMode.toggle()
         UserDefaults.standard.set(workMode, forKey: "workMode")
         for (entry, title) in zip(pillHeadings, pillNames) { setHeading(entry, title: title) }
+        batchItem.title = batchLabel
+        statisticsItem.title = statisticsLabel
         clipboardRead?.cancel()
         clipboardRequestID = nil
         clipboardItem.title = clipboardLabel
@@ -486,6 +506,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     }
     @objc private func quit() { NSApp.terminate(nil) }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard !batchPlease.isRenaming else { return .terminateCancel }
         trace("Termination requested")
         keepAwake.suspend()
         switcherHider.suspend()
