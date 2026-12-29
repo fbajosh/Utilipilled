@@ -65,6 +65,7 @@ struct RulerScale {
         let vertical: String
         let symbol: String
         var dimensions: String { horizontal + " × " + vertical + " " + symbol }
+        var position: String { horizontal + ", " + vertical + " " + symbol }
     }
 
     func dimensions(_ rect: CGRect, unit: RulerUnit) -> Reading? {
@@ -80,24 +81,27 @@ struct RulerScale {
     }
 
     func coordinates(_ point: CGPoint, unit: RulerUnit) -> Reading? {
-        measurement(CGSize(width: point.x, height: point.y), unit: unit)
+        measurement(CGSize(width: point.x, height: point.y), unit: unit, grouping: .never)
     }
 
-    private func measurement(_ size: CGSize, unit: RulerUnit) -> Reading? {
+    private func measurement(_ size: CGSize, unit: RulerUnit,
+                             grouping: FloatingPointFormatStyle<Double>.Configuration.Grouping = .automatic) -> Reading? {
         guard valid(logical), size.width.isFinite, size.height.isFinite else { return nil }
         switch unit {
-        case .points: return format(size, symbol: "pt", precision: 0)
+        case .points: return format(size, symbol: "pt", precision: 0, grouping: grouping)
         case .pixels:
             guard let native, valid(native) else { return nil }
-            return format(mapped(size, to: native), symbol: "px", precision: 0)
+            return format(mapped(size, to: native), symbol: "px", precision: 0, grouping: grouping)
         case .metric, .imperial:
             guard let physicalMM, valid(physicalMM) else { return nil }
             let millimeters = mapped(size, to: physicalMM)
-            if unit == .imperial { return format(divide(millimeters, by: 25.4), symbol: "in", precision: 2) }
-            if max(millimeters.width, millimeters.height) >= 100 {
-                return format(divide(millimeters, by: 10), symbol: "cm", precision: 2)
+            if unit == .imperial {
+                return format(divide(millimeters, by: 25.4), symbol: "in", precision: 2, grouping: grouping)
             }
-            return format(millimeters, symbol: "mm", precision: 1)
+            if max(millimeters.width, millimeters.height) >= 100 {
+                return format(divide(millimeters, by: 10), symbol: "cm", precision: 2, grouping: grouping)
+            }
+            return format(millimeters, symbol: "mm", precision: 1, grouping: grouping)
         }
     }
 
@@ -109,10 +113,14 @@ struct RulerScale {
         CGSize(width: size.width / divisor, height: size.height / divisor)
     }
 
-    private func format(_ size: CGSize, symbol: String, precision: Int) -> Reading {
+    private func format(_ size: CGSize, symbol: String, precision: Int,
+                        grouping: FloatingPointFormatStyle<Double>.Configuration.Grouping = .automatic) -> Reading {
         let locale = Locale.current
         func number(_ value: CGFloat) -> String {
-            String(format: "%.*f", locale: locale, precision, Double(value))
+            if grouping == .never {
+                return Double(value).formatted(.number.grouping(.never).precision(.fractionLength(precision)))
+            }
+            return String(format: "%.*f", locale: locale, precision, Double(value))
         }
         return Reading(horizontal: number(size.width), vertical: number(size.height), symbol: symbol)
     }

@@ -158,7 +158,7 @@ final class RulerOverlay {
         }
         let board = NSPasteboard.general
         board.clearContents()
-        if board.setString(markEstimate(reading.dimensions, on: display), forType: .string) { dismiss() }
+        if board.setString(reading.dimensions, forType: .string) { dismiss() }
         else { NSSound.beep() }
     }
 
@@ -166,44 +166,34 @@ final class RulerOverlay {
         display.scale(calibration: preferences.calibration(for: display.key))
     }
 
-    private func markEstimate(_ text: String, on display: RulerDisplay) -> String {
-        let unit = preferences.unit
-        return (unit == .metric || unit == .imperial) && preferences.calibration(for: display.key) == nil
-            ? "≈ " + text : text
-    }
-
     struct Appearance {
         let pointer: CGPoint?
         let selection: CGRect?
         let labelPoint: CGPoint?
         let readout: String?
-        let instruction: String?
     }
 
     func appearance(for id: CGDirectDisplayID) -> Appearance {
         let pointer = hover.flatMap { $0.display == id ? $0.point : nil }
         guard let display = displays[id] else {
-            return Appearance(pointer: pointer, selection: nil, labelPoint: nil, readout: nil, instruction: nil)
+            return Appearance(pointer: pointer, selection: nil, labelPoint: nil, readout: nil)
         }
         let unit = preferences.unit
         if selectionDisplay == id, let drag {
             let reading = scale(for: display).dimensions(drag.rect, unit: unit)
-            let text = reading.map { markEstimate($0.dimensions, on: display) }
-            let hint = text == nil ? unavailableHint(unit) : (frozen ? "Return to copy   ·   Tab for units" : nil)
             return Appearance(pointer: pointer, selection: drag.rect, labelPoint: drag.edge,
-                              readout: text ?? "Measurement unavailable", instruction: hint)
+                              readout: reading?.dimensions ?? unavailableMessage(unit))
         }
         if let pointer, selectionDisplay == nil {
             let reading = scale(for: display).coordinates(pointer, unit: unit)
-            let text = reading.map { markEstimate("X \($0.horizontal)   Y \($0.vertical) \($0.symbol)", on: display) }
             return Appearance(pointer: pointer, selection: nil, labelPoint: pointer,
-                              readout: text ?? "Measurement unavailable", instruction: text == nil ? unavailableHint(unit) : nil)
+                              readout: reading?.position ?? unavailableMessage(unit))
         }
-        return Appearance(pointer: pointer, selection: nil, labelPoint: nil, readout: nil, instruction: nil)
+        return Appearance(pointer: pointer, selection: nil, labelPoint: nil, readout: nil)
     }
 
-    private func unavailableHint(_ unit: RulerUnit) -> String {
-        unit == .pixels ? "Native resolution unavailable   ·   Tab for units" : "Calibrate this display   ·   Tab for units"
+    private func unavailableMessage(_ unit: RulerUnit) -> String {
+        unit == .pixels ? "Native resolution unavailable" : "Calibrate this display"
     }
 
     private func redraw() {
@@ -285,7 +275,7 @@ private final class RulerOverlayView: NSView {
         }
         if let pointer = look.pointer { drawCrosshair(at: pointer, accent: accent) }
         if let point = look.labelPoint, let readout = look.readout {
-            drawLabel(readout, instruction: look.instruction, near: point)
+            drawLabel(readout, near: point)
         }
     }
 
@@ -305,21 +295,16 @@ private final class RulerOverlayView: NSView {
         NSBezierPath(ovalIn: CGRect(x: point.x - 1.5, y: point.y - 1.5, width: 3, height: 3)).fill()
     }
 
-    private func drawLabel(_ readout: String, instruction: String?, near point: CGPoint) {
-        let primary: [NSAttributedString.Key: Any] = [
+    private func drawLabel(_ readout: String, near point: CGPoint) {
+        let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold),
             .foregroundColor: NSColor.white
         ]
-        let secondary: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.white.withAlphaComponent(0.87)
-        ]
         let text = readout as NSString
-        let hint = instruction.map { $0 as NSString }
-        let textSize = text.size(withAttributes: primary)
-        let hintSize = hint?.size(withAttributes: secondary) ?? .zero
+        let textSize = text.size(withAttributes: attributes)
         let padding: CGFloat = 7
-        let width = ceil(max(textSize.width, hintSize.width)) + padding * 2
-        let height = ceil(textSize.height + hintSize.height) + padding * 2 + (hint == nil ? 0 : 2)
+        let width = ceil(textSize.width) + padding * 2
+        let height = ceil(textSize.height) + padding * 2
         let x = point.x + 16 + width <= bounds.maxX ? point.x + 16 : point.x - width - 16
         let y = point.y + 12 + height <= bounds.maxY ? point.y + 12 : point.y - height - 12
         let bubble = CGRect(x: max(bounds.minX + 2, min(bounds.maxX - width - 2, x)),
@@ -327,8 +312,6 @@ private final class RulerOverlayView: NSView {
                             width: width, height: height)
         NSColor.black.withAlphaComponent(0.88).setFill()
         NSBezierPath(roundedRect: bubble, xRadius: 6, yRadius: 6).fill()
-        text.draw(at: CGPoint(x: bubble.minX + padding, y: bubble.minY + padding), withAttributes: primary)
-        hint?.draw(at: CGPoint(x: bubble.minX + padding, y: bubble.minY + padding + textSize.height + 2),
-                   withAttributes: secondary)
+        text.draw(at: CGPoint(x: bubble.minX + padding, y: bubble.minY + padding), withAttributes: attributes)
     }
 }

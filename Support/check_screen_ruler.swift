@@ -33,7 +33,8 @@ import Carbon
                                 native: CGSize(width: 2880, height: 1864), physicalMM: nil)
         let halfPanel = String(format: "%.0f", locale: locale, 1440.0)
         precondition(scaled.dimensions(CGRect(x: 0, y: 0, width: 855, height: 100), unit: .pixels)?.horizontal == halfPanel)
-        precondition(scaled.coordinates(CGPoint(x: 855, y: 0), unit: .pixels)?.horizontal == halfPanel)
+        precondition(scaled.coordinates(CGPoint(x: 855, y: 0), unit: .pixels)?.position == "1440, 0 px")
+        precondition(scaled.coordinates(CGPoint(x: 1234, y: 1024), unit: .points)?.position == "1234, 1024 pt")
         precondition(scaled.dimensions(selection, unit: .metric) == nil)
         precondition(RulerScale(logical: scaled.logical, native: nil, physicalMM: nil).dimensions(selection, unit: .pixels) == nil)
         precondition(RulerUnit.points.next() == .pixels && RulerUnit.points.next(reverse: true) == .imperial)
@@ -116,11 +117,15 @@ import Carbon
         overlay.begin()
         precondition(overlay.isVisible)
         overlay.point(CGPoint(x: 90, y: 65), on: display.id)
-        precondition(overlay.appearance(for: display.id).readout?.contains("X 90") == true)
+        precondition(overlay.appearance(for: display.id).readout == "90, 65 pt")
         overlay.startDrag(CGPoint(x: 20, y: 30), on: display.id)
         overlay.finishDrag(CGPoint(x: 120, y: 100), on: display.id, constrain: false)
         precondition(overlay.appearance(for: display.id).readout == "100 × 70 pt")
         let frozen = overlay.appearance(for: display.id).selection
+        preferences.unit = .metric
+        if let frozen, let physical = display.scale(calibration: nil).dimensions(frozen, unit: .metric) {
+            precondition(overlay.appearance(for: display.id).readout == physical.dimensions)
+        }
         preferences.unit = .pixels
         precondition(overlay.appearance(for: display.id).selection == frozen)
         if let alternate = displays.dropFirst().first {
