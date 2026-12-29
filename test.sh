@@ -30,3 +30,6 @@ swiftc -module-cache-path .build/module-cache Sources/Utilipilled/FileOperations
 
 swiftc -module-cache-path .build/module-cache Sources/Utilipilled/FileOperations/OutputFiles.swift Sources/Utilipilled/Pills/BatchPlease/{MediaBatch,MediaEngines}.swift Support/check_media_batch.swift -o .build/MediaBatchChecks
 .build/MediaBatchChecks
+
+swiftc -module-cache-path .build/module-cache Sources/Utilipilled/Pills/ScreenRuler/{RulerGeometry,RulerDisplay,RulerOverlay,RulerShortcut}.swift Support/check_screen_ruler.swift -framework Carbon -o .build/ScreenRulerChecks
+.build/ScreenRulerChecks

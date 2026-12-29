@@ -85,7 +85,7 @@ The pill uses `defaults -currentHost` for Control Center's `BatteryShowPercentag
 `Support/check_percentage_hider.swift`, run by `test.sh`, tests thresholds, charging modes, target switching, write deduplication, original-setting restoration and write/restore failures using isolated preferences and fake native writes.
 
 
-## SwitcherMogged
+## AuraSwitcher
 
 The native Swift/AppKit implementation lives in `Sources/Utilipilled/Pills/SwitcherHider`. It uses a process-owned session event tap without writing system shortcut preferences. Registry updates, icon loading and persistence run outside the keyboard callback; rendering and activation are deferred onto the main run loop. MRU and switching-session state are separate so excluded applications retain their activation history.
 
@@ -101,4 +101,4 @@ The lab distinguishes API return values from observed frontmost activation. A re
 
 ## Pill display names
 
-Menu names are NotificationRot (CameraQuiet implementation), CaffeinePilled (KeepAwake), PowerYeeted (PercentageHider), SwitcherMogged (SwitcherHider), and ClaudeMaxxing (ClaudeTarget). These are presentation names; preference keys, recovery directories, bundle identity, and implementation folders remain stable. App-level types and source organization use Pill/Pills terminology.
+Menu names are NotificationRot (CameraQuiet implementation), CaffeinePilled (KeepAwake), PowerYeeted (PercentageHider), AuraSwitcher (SwitcherHider), ScreenMogged (ScreenRuler), and ClaudeMaxxing (ClaudeTarget). These are presentation names; preference keys, recovery directories, bundle identity, and implementation folders remain stable. App-level types and source organization use Pill/Pills terminology.

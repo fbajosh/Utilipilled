@@ -146,7 +146,7 @@ struct MetricReading {
         case .weather:
             let low = temperature(second, unit)
             let high = temperature(third, unit)
-            rows = (Row("AIR", temperature(first, unit)), Row("", high + "/" + low))
+            rows = (Row("OAT", temperature(first, unit)), Row("", high + "/" + low))
         case .airQuality:
             let current = first.flatMap { (0...99).contains($0) ? $0 : nil }
             let maximum = second.flatMap { (0...99).contains($0) ? $0 : nil }

@@ -4,7 +4,7 @@ Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts 
 
 ## 2.3.0 preview
 
-This preview adds clipboard saving, batch media processing, a configurable ClaudeMaxxing reset, and expanded StatisticsSeven displays. Open **The fishbowl** in the Utilipilled menu, or **Other tools** in Work mode. The Homebrew and GitHub downloads below install the current public release. To try these features, use a local preview build from this branch.
+This preview adds ScreenMogged, clipboard saving, batch media processing, a configurable ClaudeMaxxing reset, and expanded StatisticsSeven displays. Open **The fishbowl** in the Utilipilled menu, or **Other tools** in Work mode. The Homebrew and GitHub downloads below install the current public release. To try these features, use a local preview build from this branch.
 
 - For [BatchPlease](#batchplease), select a few sample files in Finder and try **Compress**, **Convert**, or **Strip**. Compare the output sizes and check that the originals stay in place.
 - For [Skibidi Clipboard](#skibidi-clipboard), copy a fenced code block, use a quick-save command, and check the saved extension and contents. Try **Save as…** to choose a different format or folder.
@@ -12,7 +12,7 @@ This preview adds clipboard saving, batch media processing, a configurable Claud
 
 ## Install
 
-Requires macOS 13 or later and an Apple silicon Mac. SwitcherMogged is an opt-in preview for macOS 26 and 27.
+Requires macOS 13 or later and an Apple silicon Mac. AuraSwitcher is an opt-in preview for macOS 26 and 27.
 
 ```sh
 brew install --cask fbajosh/tools/utilipilled
@@ -27,7 +27,7 @@ The release isn't notarized by Apple. If macOS blocks it, try opening the app, t
 
 Open Utilipilled and click its menu-bar icon. The icon stays visible while the app runs, and the app has no Dock icon. Use **Launch at login** to start it automatically, **About Utilipilled…** for the version and icon credits, and **Quit Utilipilled** to close it.
 
-The icon switches to its active artwork when NotificationRot is suppressing alerts, CaffeinePilled or SwitcherMogged is enabled, or PowerYeeted is hiding a battery item.
+The icon switches to its active artwork when NotificationRot is suppressing alerts, CaffeinePilled or AuraSwitcher is enabled, or PowerYeeted is hiding a battery item.
 
 The mode toggle sits below **Launch at login**. It reads **Normie mode** by default. Turn it on for plain-language labels and the toggle changes to **Work mode**. Utilipilled remembers your choice.
 
@@ -38,10 +38,10 @@ These shortcuts work while the Utilipilled menu is open:
 | ⌘N | NotificationRot | Mute notifications on video |
 | ⌘C | CaffeinePilled | Keep screen awake |
 | ⌘B | PowerYeeted | Hide battery info |
-| ⌘S | SwitcherMogged | Organize switcher apps |
+| ⌘S | AuraSwitcher | Organize switcher apps |
 | ⌘W | Normie mode | Work mode |
 
-The first four shortcuts toggle their pill. In Work mode, **The fishbowl** becomes **Other tools**, **BatchPlease** becomes **Batch Tools**, and **StatisticsSeven** becomes **Activity Statistics**. The readouts become **Claude usage target** and **Clipboard length**.
+The first four shortcuts toggle their pill. In Work mode, **The fishbowl** becomes **Other tools**, **BatchPlease** becomes **Batch Tools**, **StatisticsSeven** becomes **Activity Statistics**, and **ScreenMogged** becomes **Screen ruler**. The readouts become **Claude usage target** and **Clipboard length**.
 
 ### NotificationRot
 
@@ -84,11 +84,11 @@ PowerYeeted starts disabled, with **90%**, **Always**, and **Percentage** select
 
 On supported Apple silicon Macs running macOS 26.4 or later in the 26 series, or macOS 27, **Threshold → Charge to Full Now** appears when macOS offers a temporary charging override. The saved charge limit stays in place.
 
-### SwitcherMogged (preview)
+### AuraSwitcher (preview)
 
-SwitcherMogged replaces Command-Tab so you can hide or deprioritize apps. It's disabled by default and requires macOS 26 or 27 on Apple silicon. Choose **Enable**, grant Accessibility if prompted, then choose **Enable** again.
+AuraSwitcher replaces Command-Tab so you can hide or deprioritize apps. It's disabled by default and requires macOS 26 or 27 on Apple silicon. Choose **Enable**, grant Accessibility if prompted, then choose **Enable** again.
 
-Check apps under **Hide apps → Running** or **Not running**. Your choices persist across relaunches and while SwitcherMogged is disabled. The **Hide apps** row lists checked running apps in switcher order, most recently used first. If the list is too wide, it shows as many names as fit followed by **& N more**, or just the total if no names fit.
+Check apps under **Hide apps → Running** or **Not running**. Your choices persist across relaunches and while AuraSwitcher is disabled. The **Hide apps** row lists checked running apps in switcher order, most recently used first. If the list is too wide, it shows as many names as fit followed by **& N more**, or just the total if no names fit.
 
 **Hide apps → Hide apps after** controls how long a checked app stays in the main switcher order after you switch away from it. Choose **0 seconds** (default), **10 seconds**, or **30 seconds**. With a delay set, the app stays in the main order while you use it, and each switch away starts a fresh countdown. When the timer expires, its usual hidden or deprioritized behavior resumes the next time you open the switcher.
 
@@ -102,7 +102,7 @@ Use **Hide apps → Show hidden apps** to choose when checked apps appear:
 | **At end of second cycle** | Reveal checked apps after two complete cycles. |
 | **Never** (default) | Keep checked apps out of the switcher. |
 
-Cycle counts reset when you release Command or cancel. Either direction counts, and reversing partway through a cycle backtracks. If every running app is checked, any mode that reveals them shows them immediately. If interception can't start or stops working, the native shortcut remains available. Some native behaviors are still being tested. [SwitcherMogged validation status](docs/SWITCHER_HIDER_VALIDATION.md).
+Cycle counts reset when you release Command or cancel. Either direction counts, and reversing partway through a cycle backtracks. If every running app is checked, any mode that reveals them shows them immediately. If interception can't start or stops working, the native shortcut remains available. Some native behaviors are still being tested. [AuraSwitcher validation status](docs/SWITCHER_HIDER_VALIDATION.md).
 
 ### BatchPlease
 
@@ -130,6 +130,14 @@ The **Conditions** section of **Weather** contains Fahrenheit, Celsius, and **We
 
 The read-only hardware reporting paths use the SMC key references and GPU residency channel documented by [macos-smc](https://github.com/sebhildebrandt/macos-smc/blob/main/docs/smc-keys.md).
 
+### ScreenMogged
+
+Choose **ScreenMogged → Measure screen…**, then drag a rectangle on one display. The readout shows the pointer’s coordinates before you drag and the rectangle’s dimensions as you drag. Release the mouse to freeze the measurement. Press **Tab** to change units, **Return** to copy the dimensions, or **Escape** to dismiss. While dragging, hold **Space** to move the rectangle or **Shift** to lock movement to one axis.
+
+Measurements default to logical points. Physical pixels use the display’s native pixel grid, including when macOS uses a scaled resolution. Metric measurements switch between millimeters and centimeters, and imperial measurements use inches. **Display calibration…** lets you use the reported display size, enter a diagonal, or match a reference line to an object of known length. Calibration is saved separately for each display. Automatic physical measurements are marked approximate, and a missing display size requires calibration before physical measurements are available.
+
+Set an optional global shortcut under **Keyboard shortcut…**. ScreenMogged draws an overlay and copies dimension text to the clipboard, with no screenshot files.
+
 ### ClaudeMaxxing
 
 ClaudeMaxxing is a weekly clock for pacing Claude usage. It shows the percentage of time elapsed in the usage window, rounded to a whole percent. The default reset is Wednesday at **16:00 UTC**. Choose **Set reset schedule…** to pick a weekday and time in your local time zone. Utilipilled saves the schedule in UTC, so daylight saving changes the displayed local time while the UTC reset stays fixed.
@@ -156,7 +164,7 @@ If both the app and helper are killed, reopening the app retries recovery.
 
 ## Privacy and permissions
 
-The app does not capture camera frames, record audio, read Messages data, or collect usage information. SwitcherMogged requests Accessibility only when you explicitly enable it; unrelated keyboard input is not stored or logged. The other pills do not need Accessibility. The app does not request Camera, Microphone, Screen Recording, Full Disk Access, notification or administrator permissions. The optional Weather and Air Quality displays send approximate coordinates to Open-Meteo when enabled. Automatic location optionally uses macOS Location Services.
+The app does not capture camera frames, record audio, read Messages data, or collect usage information. AuraSwitcher requests Accessibility only when you explicitly enable it; unrelated keyboard input is not stored or logged. The other pills do not need Accessibility. The app does not request Camera, Microphone, Screen Recording, Full Disk Access, notification or administrator permissions. The optional Weather and Air Quality displays send approximate coordinates to Open-Meteo when enabled. Automatic location optionally uses macOS Location Services.
 
 ## Update or uninstall
 

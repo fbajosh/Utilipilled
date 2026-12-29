@@ -66,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private let percentageHider = PercentageHiderPill()
     private let switcherHider = SwitcherHiderPill()
     private let batchPlease = BatchPlease()
+    private let screenRuler = ScreenRulerPill()
     private var menuBarDisplay: MenuBarDisplayController!
     private var lock: InstanceLock?
     private var observers: [NSObjectProtocol] = []
@@ -91,10 +92,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var pillNames: [String] {
         workMode
             ? ["Mute notifications on video", "Keep screen awake", "Hide battery info", "Organize switcher apps", "Other tools"]
-            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "SwitcherMogged", "The fishbowl"]
+            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "AuraSwitcher", "The fishbowl"]
     }
     private var batchLabel: String { workMode ? "Batch Tools" : "BatchPlease" }
     private var statisticsLabel: String { workMode ? "Activity Statistics" : "StatisticsSeven" }
+    private var rulerLabel: String { workMode ? "Screen ruler" : "ScreenMogged" }
     private var claudeLabel: String { workMode ? "Claude usage target" : "ClaudeMaxxing" }
     private var clipboardLabel: String { workMode ? "Clipboard length" : SkibidiClipboard.label }
     private var titleItem: NSMenuItem!
@@ -110,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var switcherAppsItem: NSMenuItem!
     private var batchItem: NSMenuItem!
     private var statisticsItem: NSMenuItem!
+    private var rulerItem: NSMenuItem!
     private var claudeTargetItem: NSMenuItem!
     private var claudeTargetTimer: Timer?
     private let clipboardSaver = ClipboardSaveMenu()
@@ -205,6 +208,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         statisticsItem.submenu = menuBarDisplay.menu
         clipboardItem = menu.addItem(withTitle: clipboardLabel, action: nil, keyEquivalent: "")
         clipboardItem.submenu = clipboardSaver.menu
+        rulerItem = menu.addItem(withTitle: rulerLabel, action: nil, keyEquivalent: "")
+        rulerItem.submenu = screenRuler.menu
         claudeTargetItem = menu.addItem(withTitle: ClaudeTarget.title(label: claudeLabel, schedule: ClaudeResetSchedule.load()), action: nil, keyEquivalent: "")
         let claudeMenu = NSMenu()
         claudeMenu.addItem(withTitle: "Set reset schedule…", action: #selector(editClaudeReset), keyEquivalent: "").target = self
@@ -368,6 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         for (entry, title) in zip(pillHeadings, pillNames) { setHeading(entry, title: title) }
         batchItem.title = batchLabel
         statisticsItem.title = statisticsLabel
+        rulerItem.title = rulerLabel
         clipboardRead?.cancel()
         clipboardRequestID = nil
         clipboardItem.title = clipboardLabel
@@ -460,7 +466,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     @objc private func toggleSwitcherHider() {
         switcherHider.setEnabled(!switcherHider.enabled)
         if let message = switcherHider.errorMessage {
-            let alert = NSAlert(); alert.messageText = "SwitcherMogged could not be enabled"
+            let alert = NSAlert(); alert.messageText = "AuraSwitcher could not be enabled"
             alert.informativeText = message; alert.runModal()
         }
         render()
@@ -522,6 +528,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     @objc private func quit() { NSApp.terminate(nil) }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !batchPlease.isBusy, !clipboardSaver.busy else { return .terminateCancel }
+        screenRuler.stop()
         trace("Termination requested")
         keepAwake.suspend()
         switcherHider.suspend()

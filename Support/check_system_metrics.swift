@@ -91,7 +91,8 @@ import Foundation
         let now = ISO8601DateFormatter().date(from: "2026-07-19T12:00:00Z")!
         let forecast = try WeatherResponse.decode(StubWeather.forecast, mode: .weather, coordinates: coordinate, now: now)
         let weather = forecast.reading(.weather, unit: .fahrenheit, at: now)
-        precondition(weather.first.value == "77°" && weather.second.label.isEmpty && weather.second.value == "86°/68°")
+        precondition(weather.first.label == "OAT" && weather.first.value == "77°")
+        precondition(weather.second.label.isEmpty && weather.second.value == "86°/68°")
         let cold = MetricReading.reading(.weather, 0, -7, 4)
         precondition(cold.second.label.isEmpty && cold.second.value == "4°/-7°")
         let expired = forecast.reading(.weather, unit: .celsius, at: now.addingTimeInterval(3601))
