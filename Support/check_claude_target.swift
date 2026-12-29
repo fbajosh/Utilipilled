@@ -24,6 +24,27 @@ enum ClaudeTargetChecks {
             precondition(ClaudeTarget.title(at: date("2026-07-21T03:17:00Z")) == "ClaudeMaxxing: 78%")
             precondition(ClaudeTarget.percentage(at: reset) == 0)
         }
-        print("ClaudeMaxxing Monday example, Wednesday reset, week boundary, DST and timezone checks passed")
+        let est = TimeZone(identifier: "America/New_York")!
+        let sunday = ClaudeResetSchedule.local(weekday: 1, hour: 11, minute: 30,
+                                              after: date("2026-01-05T00:00:00Z"), timeZone: est)!
+        precondition(sunday.nextReset(after: date("2026-01-05T00:00:00Z")) == date("2026-01-11T16:30:00Z"))
+        let summerReset = date("2026-07-12T16:30:00Z")
+        precondition(sunday.nextReset(after: date("2026-07-11T00:00:00Z")) == summerReset)
+        precondition(ClaudeTarget.title(at: summerReset, schedule: sunday) == "ClaudeMaxxing: 0%")
+        var localCalendar = Calendar(identifier: .gregorian)
+        localCalendar.timeZone = est
+        precondition(localCalendar.component(.hour, from: summerReset) == 12)
+        let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+        let crossing = ClaudeResetSchedule.local(weekday: 2, hour: 1, minute: 5,
+                                                 after: date("2026-01-05T00:00:00Z"), timeZone: tokyo)!
+        precondition(crossing.nextReset(after: date("2026-01-05T00:00:00Z")) == date("2026-01-11T16:05:00Z"))
+        let suite = "local.Utilipilled.ClaudeResetChecks.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        precondition(ClaudeResetSchedule.load(defaults: defaults) == .standard)
+        sunday.save(defaults: defaults)
+        precondition(ClaudeResetSchedule.load(defaults: defaults) == sunday)
+        precondition(ClaudeResetSchedule(minuteOfWeekUTC: -1) == nil)
+        print("ClaudeMaxxing default, custom reset, persistence, UTC date rollover, fixed UTC schedule and DST display checks passed")
     }
 }

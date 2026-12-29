@@ -91,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var pillNames: [String] {
         workMode
             ? ["Mute notifications on video", "Keep screen awake", "Hide battery info", "Organize switcher apps", "Other tools"]
-            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "SwitcherMogged", "OTHER PILLS"]
+            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "SwitcherMogged", "The fishbowl"]
     }
     private var batchLabel: String { workMode ? "Batch Tools" : "BatchPlease" }
     private var statisticsLabel: String { workMode ? "Activity Statistics" : "StatisticsSeven" }
@@ -112,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var statisticsItem: NSMenuItem!
     private var claudeTargetItem: NSMenuItem!
     private var claudeTargetTimer: Timer?
+    private let clipboardSaver = ClipboardSaveMenu()
     private var clipboardItem: NSMenuItem!
     private let clipboardQueue = DispatchQueue(label: "Utilipilled.clipboard", qos: .userInitiated)
     private var clipboardRead: DispatchWorkItem?
@@ -202,8 +203,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         batchItem.submenu = batchPlease.menu
         statisticsItem = menu.addItem(withTitle: statisticsLabel, action: nil, keyEquivalent: "")
         statisticsItem.submenu = menuBarDisplay.menu
-        claudeTargetItem = menu.addItem(withTitle: ClaudeTarget.title(label: claudeLabel), action: nil, keyEquivalent: "")
         clipboardItem = menu.addItem(withTitle: clipboardLabel, action: nil, keyEquivalent: "")
+        clipboardItem.submenu = clipboardSaver.menu
+        claudeTargetItem = menu.addItem(withTitle: ClaudeTarget.title(label: claudeLabel, schedule: ClaudeResetSchedule.load()), action: nil, keyEquivalent: "")
+        let claudeMenu = NSMenu()
+        claudeMenu.addItem(withTitle: "Set reset schedule…", action: #selector(editClaudeReset), keyEquivalent: "").target = self
+        claudeTargetItem.submenu = claudeMenu
         menu.addItem(.separator())
         heading("Utilipilled")
         loginItem = menu.addItem(withTitle: "Launch at login", action: #selector(login), keyEquivalent: "")
@@ -261,20 +266,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         updatePercentageItem()
         switcherHider.checkAvailability()
         updateHiddenAppsTitle()
-        claudeTargetItem.title = ClaudeTarget.title(label: claudeLabel)
+        claudeTargetItem.title = ClaudeTarget.title(label: claudeLabel, schedule: ClaudeResetSchedule.load())
     }
     func menuWillOpen(_ menu: NSMenu) {
         guard menu === item.menu else { return }
+        clipboardSaver.updateContext(frontmostBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         refreshClipboardReadout()
         claudeTargetTimer?.invalidate()
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
             guard let self else { return }
-            self.claudeTargetItem.title = ClaudeTarget.title(label: self.claudeLabel)
+            self.claudeTargetItem.title = ClaudeTarget.title(label: self.claudeLabel, schedule: ClaudeResetSchedule.load())
         }
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
         claudeTargetTimer = timer
     }
+    @objc private func editClaudeReset() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let schedule = ClaudeResetDialog.show(schedule: ClaudeResetSchedule.load(),
+                                                                 title: self.claudeLabel + " reset") else { return }
+            schedule.save()
+            self.claudeTargetItem.title = ClaudeTarget.title(label: self.claudeLabel, schedule: schedule)
+        }
+    }
+
     private func refreshClipboardReadout() {
         clipboardRead?.cancel()
         let label = clipboardLabel
@@ -506,7 +521,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     }
     @objc private func quit() { NSApp.terminate(nil) }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard !batchPlease.isRenaming else { return .terminateCancel }
+        guard !batchPlease.isBusy, !clipboardSaver.busy else { return .terminateCancel }
         trace("Termination requested")
         keepAwake.suspend()
         switcherHider.suspend()

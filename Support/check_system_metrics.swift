@@ -1,48 +1,61 @@
+import AppKit
 import Foundation
 
 @main enum SystemMetricChecks {
-    static func main() {
+    static func main() throws {
         let suite = "local.Utilipilled.MetricChecks.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
-        var preferences = DisplayPreferences(defaults: defaults)
+        let preferences = DisplayPreferences(defaults: defaults)
+        let all = Set(MenuBarDisplay.allCases)
         precondition(preferences.display == .original)
         precondition(preferences.interval == 5)
-        precondition(preferences.participants == [.network, .disk, .cpuAndRAM])
+        precondition(MenuBarDisplay.metrics.count == 11)
+        precondition(preferences.participants == [.network, .disk, .compute, .memory])
         defaults.set("Memory Usage", forKey: "statisticsSeven.display")
-        defaults.set(["CPU Usage", "Memory Usage", "Disk Activity"], forKey: "statisticsSeven.participants")
-        precondition(preferences.display == .cpuAndRAM)
-        precondition(preferences.participants == [.disk, .cpuAndRAM])
-        defaults.removeObject(forKey: "statisticsSeven.display")
+        defaults.set(["CPU and RAM", "CPU Usage", "Disk Activity"], forKey: "statisticsSeven.participants")
+        precondition(preferences.display == .memory)
+        precondition(preferences.participants == [.disk, .compute, .memory])
         defaults.removeObject(forKey: "statisticsSeven.participants")
-        precondition(preferences.effectiveRefreshRate == .one)
-        precondition(preferences.availableRefreshRates == [.one, .three, .five, .ten, .fifteen, .thirty])
-        preferences.refreshRate = .five
-        precondition(preferences.effectiveRefreshRate == .five)
+        preferences.standalone = .network
         preferences.display = .cycle
-        precondition(preferences.availableRefreshRates == [.one, .three, .withCycle])
-        precondition(preferences.effectiveRefreshRate == .one)
-        preferences.interval = 10
-        precondition(preferences.effectiveRefreshRate == .five)
-        preferences.interval = 5
-        preferences.refreshRate = .withCycle
-        precondition(preferences.effectiveRefreshRate == .withCycle)
-        precondition(preferences.currentDisplay(position: 0) == .network)
-        precondition(preferences.currentDisplay(position: 1) == .disk)
-        precondition(preferences.currentDisplay(position: 2) == .cpuAndRAM)
-        precondition(preferences.currentDisplay(position: 3) == .network)
         preferences.interval = 3
-        precondition(preferences.availableRefreshRates == [.one, .withCycle])
-        preferences.toggle(.original)
-        precondition(preferences.currentDisplay(position: 0) == .original)
-        precondition(preferences.currentDisplay(position: 1) == .network)
-        for mode in [.original, .network, .disk, .cpuAndRAM] as [MenuBarDisplay] { preferences.toggle(mode) }
-        precondition(preferences.participants == [.cpuAndRAM])
+        for mode in [.network, .disk, .compute] as [MenuBarDisplay] { preferences.toggle(mode, available: all) }
+        preferences.toggle(.memory, available: all)
+        precondition(preferences.participants == [.memory])
+        preferences.toggle(.temperature, available: all.subtracting([.temperature]))
+        precondition(preferences.participants == [.memory])
+        preferences.toggle(.airQuality, available: all)
+        preferences.display = preferences.standalone
         let reloaded = DisplayPreferences(defaults: defaults)
-        precondition(reloaded.display == .cycle && reloaded.interval == 3 && reloaded.participants == [.cpuAndRAM])
-        precondition(reloaded.effectiveRefreshRate == .withCycle)
-        preferences.display = .disk
-        precondition(preferences.effectiveRefreshRate == .one)
+        precondition(reloaded.display == .network && reloaded.interval == 3 && reloaded.participants == [.memory, .airQuality])
+
+        precondition(MenuBarDisplay.compute.sampleInterval == 1)
+        precondition(MenuBarDisplay.signalStrength.sampleInterval == 1 && MenuBarDisplay.networkSpeed.sampleInterval == 1)
+        precondition(MenuBarDisplay.memory.sampleInterval == 1)
+        precondition(MenuBarDisplay.device.sampleInterval == nil)
+        precondition(MenuBarDisplay.temperature.sampleInterval == 5 && MenuBarDisplay.power.sampleInterval == 5)
+        precondition(MenuBarDisplay.weather.sampleInterval == 900 && MenuBarDisplay.airQuality.sampleInterval == 1800)
+        precondition(SMCSensors.decode(type: "sp78", data: [0x37, 0x80]) == 55.5)
+        precondition(SMCSensors.decode(type: "flt ", data: [0, 0, 0x54, 0x42]) == 53)
+        precondition(SMCSensors.decode(type: "sp78", data: [0xFF, 0]) == -1)
+        precondition(MetricReading.reading(.temperature, 40, nil, unit: .fahrenheit).first.value == "104°")
+        precondition(MetricReading.reading(.power, 8.2, -6.4).second.value == "-6.4W")
+        precondition(MetricReading.reading(.device, 100, 33).second.value == "33%")
+        precondition(MetricReading.placeholder(.compute).second.value == "—")
+        let wifi = MetricReading.reading(.signalStrength, -99, 100)
+        precondition(wifi.first.label == "WFI" && wifi.first.value == "-99dBm")
+        precondition(wifi.second.label == "SNR" && wifi.second.value == "100dB")
+        let speed = MetricReading.reading(.networkSpeed, 999, 999)
+        precondition(speed.first.label == "LNK" && speed.first.value == "999M/s")
+        precondition(speed.second.label == "PNG" && speed.second.value == "999ms")
+        precondition(MetricReading.reading(.networkSpeed, 1500).first.value == "1.5G/s")
+        precondition(NetworkRoute.Gateway(address: "192.168.1.1", interface: "en0")?.isIPv6 == false)
+        precondition(NetworkRoute.Gateway(address: "fe80::1", interface: "en0")?.address == "fe80::1%en0")
+        precondition(NetworkRoute.Gateway(address: "fe80::1%en1", interface: "en0") == nil)
+        precondition(NetworkRoute.Gateway(address: "-bad", interface: "en0") == nil)
+        precondition(GatewayLatency.replyTime("64 bytes from 127.0.0.1: icmp_seq=0 ttl=64 time=0.238 ms") == 0.238)
+        precondition(GatewayLatency.replyTime("Request timeout for icmp_seq 0") == nil)
 
         var delta = Throughput()
         precondition(delta.rates(["disk1": Traffic(first: 100, second: 200)], now: 10) == nil)
@@ -63,13 +76,67 @@ import Foundation
         precondition(MetricReading.rate(999_000) == "999 KB/s")
         precondition(MetricReading.rate(999_600) == "1.0 MB/s")
         let native = SystemMetrics()
-        for mode in MenuBarDisplay.metrics { _ = native.read(mode) }
+        for mode in MenuBarDisplay.core { _ = native.read(mode) }
         Thread.sleep(forTimeInterval: 0.15)
-        let combined = native.read(.cpuAndRAM)
-        precondition(combined.first.label == "CPU" && combined.first.value.hasSuffix("%"))
-        precondition(combined.second.label == "RAM" && combined.second.value.hasSuffix("%"))
-        let bounded = MetricReading.reading(.cpuAndRAM, cpu: 99.8, ram: 6)
-        precondition(bounded.first.value == "100%" && bounded.second.value == "6%")
-        print("Metrics settings, cycle sequence, minimum selection, counter deltas, units and native CPU/memory checks passed")
+        precondition(native.read(.compute).first.value.hasSuffix("%"))
+        precondition(native.read(.memory).first.value.hasSuffix("%"))
+        try weatherChecks(defaults)
+        print("StatisticsSeven legacy settings, independent cadences, alignment formats, hardware values, weather parsing and request checks passed")
     }
+
+    static func weatherChecks(_ defaults: UserDefaults) throws {
+        let coordinate = WeatherCoordinates(latitude: 40.7128, longitude: -74.006)!
+        precondition(coordinate.latitude == 40.71)
+        precondition(WeatherCoordinates(latitude: 91, longitude: 0) == nil)
+        let now = ISO8601DateFormatter().date(from: "2026-07-19T12:00:00Z")!
+        let forecast = try WeatherResponse.decode(StubWeather.forecast, mode: .weather, coordinates: coordinate, now: now)
+        let weather = forecast.reading(.weather, unit: .fahrenheit, at: now)
+        precondition(weather.first.value == "77°" && weather.second.label.isEmpty && weather.second.value == "86°/68°")
+        let cold = MetricReading.reading(.weather, 0, -7, 4)
+        precondition(cold.second.label.isEmpty && cold.second.value == "4°/-7°")
+        let expired = forecast.reading(.weather, unit: .celsius, at: now.addingTimeInterval(3601))
+        precondition(expired.first.value == "—")
+        let air = try WeatherResponse.decode(StubWeather.air, mode: .airQuality, coordinates: coordinate, now: now)
+        let quality = air.reading(.airQuality, unit: .celsius, at: now)
+        precondition(quality.first.value == "4/9" && quality.second.value == "42")
+
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubWeather.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let metrics = WeatherMetrics(defaults: defaults, session: session)
+        metrics.setManual(coordinate)
+        func wait(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
+        wait(0.05)
+        precondition(StubWeather.hosts.isEmpty)
+        metrics.configure([.weather], unit: .celsius)
+        for _ in 0..<20 where StubWeather.hosts.count < 1 { wait(0.05) }
+        metrics.configure([.weather], unit: .fahrenheit)
+        metrics.configure([.weather, .airQuality], unit: .fahrenheit)
+        for _ in 0..<20 where StubWeather.hosts.count < 2 { wait(0.05) }
+        metrics.configure([], unit: .fahrenheit)
+        wait(0.1)
+        precondition(StubWeather.hosts == ["api.open-meteo.com", "air-quality-api.open-meteo.com"])
+    }
+}
+
+private final class StubWeather: URLProtocol {
+    private static let lock = NSLock()
+    private static var received: [String] = []
+    static var hosts: [String] { lock.withLock { received } }
+    static let forecast = Data(#"{"timezone":"America/New_York","current":{"time":"2026-07-19T08:00","temperature_2m":25},"daily":{"time":["2026-07-19"],"temperature_2m_min":[20],"temperature_2m_max":[30]}}"#.utf8)
+    static let air = Data(#"{"timezone":"America/New_York","current":{"time":"2026-07-19T08:00","uv_index":4,"us_aqi":42},"hourly":{"time":["2026-07-19T07:00","2026-07-19T15:00","2026-07-20T00:00"],"uv_index":[2,9,11]}}"#.utf8)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let url = request.url!
+        let host = url.host!
+        Self.lock.withLock { Self.received.append(host) }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: host == "api.open-meteo.com" ? Self.forecast : Self.air)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }

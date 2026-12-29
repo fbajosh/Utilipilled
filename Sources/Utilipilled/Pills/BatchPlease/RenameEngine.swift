@@ -303,11 +303,8 @@ struct RenameEngine {
     static func moveExclusively(_ source: URL, _ destination: URL) throws {
         // Use the filesystem's atomic no-replace operation so a file created
         // after validation cannot be overwritten by a rename.
-        let files = FileManager.default
-        let from = files.fileSystemRepresentation(withPath: source.path)
-        let to = files.fileSystemRepresentation(withPath: destination.path)
-        let result = renamex_np(from, to, UInt32(RENAME_EXCL))
-        if result != 0 { throw fileError(errno, url: destination) }
+        do { try OutputFiles.moveExclusively(source, to: destination) }
+        catch let error as POSIXError { throw fileError(error.code.rawValue, url: destination) }
     }
 
     private static func fileError(_ code: Int32, url: URL) -> RenameIssue {

@@ -19,8 +19,14 @@ swiftc -module-cache-path .build/module-cache Sources/Utilipilled/Pills/Switcher
 
 python3 Support/test_switcher_measurements.py
 
-swiftc -module-cache-path .build/module-cache Sources/Utilipilled/Pills/BatchPlease/RenameEngine.swift Support/check_batch_rename.swift -o .build/BatchRenameChecks
+swiftc -module-cache-path .build/module-cache Sources/Utilipilled/FileOperations/OutputFiles.swift Sources/Utilipilled/Pills/BatchPlease/RenameEngine.swift Support/check_batch_rename.swift -o .build/BatchRenameChecks
 .build/BatchRenameChecks
 
-swiftc -module-cache-path .build/module-cache Sources/Utilipilled/Pills/StatisticsSeven/SystemMetrics.swift Support/check_system_metrics.swift -framework IOKit -o .build/SystemMetricChecks
+swiftc -module-cache-path .build/module-cache Sources/Utilipilled/Pills/StatisticsSeven/{SystemMetrics,HardwareMetrics,GPUReport,WeatherMetrics,NetworkLinkMetrics}.swift Support/check_system_metrics.swift -framework IOKit -o .build/SystemMetricChecks
 .build/SystemMetricChecks
+
+swiftc -module-cache-path .build/module-cache Sources/Utilipilled/FileOperations/{OutputFiles,FinderContext}.swift Sources/Utilipilled/Pills/SkibidiClipboard/{ClipboardFile,ClipboardSaveMenu,SkibidiClipboard}.swift Support/check_clipboard_files.swift -o .build/ClipboardFileChecks
+.build/ClipboardFileChecks
+
+swiftc -module-cache-path .build/module-cache Sources/Utilipilled/FileOperations/OutputFiles.swift Sources/Utilipilled/Pills/BatchPlease/{MediaBatch,MediaEngines}.swift Support/check_media_batch.swift -o .build/MediaBatchChecks
+.build/MediaBatchChecks

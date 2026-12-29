@@ -5,34 +5,43 @@ final class BatchPlease: NSObject, NSWindowDelegate, NSMenuDelegate {
     let menu = NSMenu()
     private let model = BatchRenameModel()
     private var window: NSWindow?
-    var isRenaming: Bool { model.busy }
+    private var mediaWindow: NSWindow?
+    private var media: MediaBatchModel?
+    var isBusy: Bool { model.busy || media?.busy == true }
 
     override init() {
         super.init()
-        let rename = menu.addItem(withTitle: "Batch rename…", action: #selector(openRename), keyEquivalent: "")
+        let rename = menu.addItem(withTitle: "Rename…", action: #selector(openRename), keyEquivalent: "")
         rename.target = self
+        for (index, operation) in MediaOperation.allCases.enumerated() {
+            let entry = menu.addItem(withTitle: operation.rawValue + "…", action: #selector(openMedia(_:)), keyEquivalent: "")
+            entry.tag = index
+            entry.target = self
+        }
         menu.autoenablesItems = false
         menu.delegate = self
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.items.first?.isEnabled = !isRenaming
+        for entry in menu.items { entry.isEnabled = !isBusy }
     }
 
     @objc private func openRename() {
-        guard !isRenaming else { return }
+        guard !isBusy else { return }
         DispatchQueue.main.async { [weak self] in self?.showRename() }
     }
 
     private func showRename() {
+        guard !isBusy else { return }
         if let window {
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
             return
         }
         do {
-            let urls = try finderSelection()
+            let urls = try FinderContext.selection()
             model.load(try model.engine.items(at: urls))
+            mediaWindow?.close()
             let content = BatchRenameView(model: model) { [weak self] in self?.window?.close() }
             let panel = NSWindow(contentViewController: NSHostingController(rootView: content))
             panel.title = "Batch Rename"
@@ -52,39 +61,53 @@ final class BatchPlease: NSObject, NSWindowDelegate, NSMenuDelegate {
         }
     }
 
-    func windowShouldClose(_ sender: NSWindow) -> Bool { !isRenaming }
-    func windowWillClose(_ notification: Notification) {
-        model.load([])
-        window = nil
+    @objc private func openMedia(_ entry: NSMenuItem) {
+        guard !isBusy else { return }
+        let operation = MediaOperation.allCases[entry.tag]
+        DispatchQueue.main.async { [weak self] in self?.showMedia(operation) }
     }
 
-    private func finderSelection() throws -> [URL] {
-        let source = """
-        tell application id "com.apple.finder"
-            set itemURLs to {}
-            repeat with selectedItem in (get selection)
-                set end of itemURLs to URL of selectedItem
-            end repeat
-            return itemURLs
-        end tell
-        """
-        var scriptError: NSDictionary?
-        let result: NSAppleEventDescriptor? = NSAppleScript(source: source)?.executeAndReturnError(&scriptError)
-        guard scriptError == nil, let result else {
-            if (scriptError?[NSAppleScript.errorNumber] as? NSNumber)?.intValue == -1743 {
-                throw RenameIssue("Allow Utilipilled to control Finder in System Settings → Privacy & Security → Automation, then reopen Batch Rename.")
-            }
-            let detail = scriptError?[NSAppleScript.errorMessage] as? String
-            throw RenameIssue(detail.map { "Finder selection could not be read. \($0)" } ?? "Finder selection could not be read.")
-        }
-        return try (0..<result.numberOfItems).map { index in
-            guard let value = result.atIndex(index + 1)?.stringValue,
-                  let url = URL(string: value), url.isFileURL else {
-                throw RenameIssue("Finder returned an item that is not a local file or folder.")
-            }
-            return url
+    private func showMedia(_ operation: MediaOperation) {
+        guard !isBusy else { return }
+        do {
+            let urls = try FinderContext.selection()
+            window?.close()
+            mediaWindow?.close()
+            let model = MediaBatchModel(operation: operation, urls: urls)
+            let content = MediaBatchView(model: model) { [weak self] in self?.mediaWindow?.close() }
+            let panel = NSWindow(contentViewController: NSHostingController(rootView: content))
+            panel.title = "Batch " + operation.rawValue
+            panel.styleMask = [.titled, .closable, .resizable]
+            panel.setContentSize(NSSize(width: 920, height: 520))
+            panel.contentMinSize = NSSize(width: 780, height: 400)
+            panel.isReleasedWhenClosed = false
+            panel.delegate = self
+            media = model
+            mediaWindow = panel
+            panel.center()
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+        } catch {
+            let alert = NSAlert(error: error)
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
         }
     }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        sender === mediaWindow ? media?.busy != true : !model.busy
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if notification.object as? NSWindow === mediaWindow {
+            mediaWindow = nil
+            media = nil
+        } else {
+            model.load([])
+            window = nil
+        }
+    }
+
 }
 
 private enum RenameAction: String, CaseIterable {

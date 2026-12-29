@@ -2,42 +2,59 @@ import Darwin
 import Foundation
 import IOKit
 
-enum MenuBarDisplay: String, CaseIterable {
-    case original = "Default", network = "Network", disk = "Disk Activity"
-    case cpuAndRAM = "CPU and RAM", cycle = "Cycle"
+enum MenuBarDisplay: String, CaseIterable, Identifiable {
+    case original = "Default", network = "Network", signalStrength = "Signal strength", networkSpeed = "Network speed"
+    case disk = "Disk Activity", compute = "Compute"
+    case memory = "Memory", device = "Device", temperature = "Temperature", weather = "Weather"
+    case airQuality = "Air Quality", power = "Power", cycle = "Cycle"
 
-    static let metrics: Set<Self> = [.network, .disk, .cpuAndRAM]
+    var id: Self { self }
+    static let metrics = Set(allCases.filter { $0 != .original && $0 != .cycle })
+    static let core: Set<Self> = [.network, .disk, .compute, .memory]
+    static let weatherModes: Set<Self> = [.weather, .airQuality]
+    var sampleInterval: Int? {
+        switch self {
+        case .network, .signalStrength, .networkSpeed, .disk, .compute, .memory: return 1
+        case .temperature, .power: return 5
+        case .weather: return 900
+        case .airQuality: return 1800
+        default: return nil
+        }
+    }
 
     init?(storedValue: String) {
         switch storedValue {
-        case "CPU Usage", "Memory Usage": self = .cpuAndRAM
+        case "CPU Usage", "CPU and RAM": self = .compute
+        case "Memory Usage": self = .memory
         default: self.init(rawValue: storedValue)
         }
     }
-
 }
 
-enum MetricRefreshRate: Int, CaseIterable {
-    case one = 1, three = 3, five = 5, ten = 10, fifteen = 15, thirty = 30, withCycle = 0
-
-    var title: String {
-        switch self {
-        case .one: return "1 second"
-        case .withCycle: return "With cycle"
-        default: return "\(rawValue) seconds"
-        }
-    }
+enum TemperatureUnit: String, CaseIterable, Identifiable {
+    case fahrenheit = "Fahrenheit", celsius = "Celsius"
+    var id: Self { self }
+    var symbol: String { self == .fahrenheit ? "°F" : "°C" }
+    func convert(_ value: Double) -> Double { self == .fahrenheit ? value * 9 / 5 + 32 : value }
 }
 
 struct DisplayPreferences {
     static let intervals = [3, 5, 10, 15, 30]
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
 
     init(defaults: UserDefaults) { self.defaults = defaults }
 
     var display: MenuBarDisplay {
         get { defaults.string(forKey: "statisticsSeven.display").flatMap(MenuBarDisplay.init(storedValue:)) ?? .original }
-        set { defaults.set(newValue.rawValue, forKey: "statisticsSeven.display") }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "statisticsSeven.display") }
+    }
+
+    var standalone: MenuBarDisplay {
+        get {
+            let saved = defaults.string(forKey: "statisticsSeven.standalone").flatMap(MenuBarDisplay.init(storedValue:))
+            return saved == .cycle ? .original : saved ?? .original
+        }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "statisticsSeven.standalone") }
     }
 
     var interval: Int {
@@ -45,47 +62,36 @@ struct DisplayPreferences {
             let value = defaults.integer(forKey: "statisticsSeven.interval")
             return Self.intervals.contains(value) ? value : 5
         }
-        set { defaults.set(newValue, forKey: "statisticsSeven.interval") }
+        nonmutating set { defaults.set(newValue, forKey: "statisticsSeven.interval") }
     }
 
-    var refreshRate: MetricRefreshRate {
+    var temperatureUnit: TemperatureUnit {
         get {
-            let stored = defaults.object(forKey: "statisticsSeven.refreshRate") as? Int
-            return stored.flatMap(MetricRefreshRate.init(rawValue:)) ?? .one
+            defaults.string(forKey: "statisticsSeven.temperatureUnit").flatMap(TemperatureUnit.init(rawValue:))
+                ?? (Locale.current.measurementSystem == .us ? .fahrenheit : .celsius)
         }
-        set { defaults.set(newValue.rawValue, forKey: "statisticsSeven.refreshRate") }
-    }
-
-    var availableRefreshRates: [MetricRefreshRate] {
-        MetricRefreshRate.allCases.filter { rate in
-            if display == .cycle { return rate == .withCycle || rate.rawValue < interval }
-            return rate != .withCycle
-        }
-    }
-
-    var effectiveRefreshRate: MetricRefreshRate {
-        availableRefreshRates.contains(refreshRate) ? refreshRate : .one
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "statisticsSeven.temperatureUnit") }
     }
 
     var participants: [MenuBarDisplay] {
-        let saved = defaults.stringArray(forKey: "statisticsSeven.participants")?.compactMap(MenuBarDisplay.init(storedValue:))
-        let selected = Set(saved ?? []).subtracting([.cycle])
-        let valid = selected.isEmpty ? MenuBarDisplay.metrics : selected
-        return MenuBarDisplay.allCases.filter { valid.contains($0) }
+        let saved = defaults.stringArray(forKey: "statisticsSeven.participants") ?? []
+        var selected = Set(saved.compactMap(MenuBarDisplay.init(storedValue:))).subtracting([.cycle])
+        if saved.contains("CPU and RAM") { selected.insert(.memory) }
+        if selected.isEmpty { selected = MenuBarDisplay.core }
+        return MenuBarDisplay.allCases.filter { selected.contains($0) }
     }
 
-    mutating func toggle(_ display: MenuBarDisplay) {
+    func toggle(_ display: MenuBarDisplay, available: Set<MenuBarDisplay>) {
         var selection = Set(participants)
-        guard display != .cycle, !selection.contains(display) || selection.count > 1 else { return }
-        if selection.remove(display) == nil { selection.insert(display) }
+        guard display != .cycle else { return }
+        if selection.contains(display) {
+            guard selection.subtracting([display]).contains(where: { available.contains($0) }) else { return }
+            selection.remove(display)
+        } else if available.contains(display) {
+            selection.insert(display)
+        }
         defaults.set(MenuBarDisplay.allCases.filter { selection.contains($0) }.map(\.rawValue),
                      forKey: "statisticsSeven.participants")
-    }
-
-    func currentDisplay(position: Int) -> MenuBarDisplay {
-        guard display == .cycle else { return display }
-        let available = participants
-        return available[position % available.count]
     }
 }
 
@@ -116,41 +122,92 @@ struct MetricReading {
     struct Row {
         let label: String
         let value: String
+        init(_ label: String, _ value: String) { self.label = label; self.value = value }
     }
 
     let first: Row
     let second: Row
+    var detail: String? = nil
 
     static func placeholder(_ mode: MenuBarDisplay) -> Self { reading(mode) }
 
-    static func reading(_ mode: MenuBarDisplay, rates: (Double, Double)? = nil,
-                        cpu: Double? = nil, ram: Double? = nil) -> Self {
+    static func reading(_ mode: MenuBarDisplay, _ first: Double? = nil, _ second: Double? = nil,
+                        _ third: Double? = nil, unit: TemperatureUnit = .celsius, detail: String? = nil) -> Self {
+        let rows: (Row, Row)
         switch mode {
-        case .network:
-            return Self(first: Row(label: "↑", value: rate(rates?.0)), second: Row(label: "↓", value: rate(rates?.1)))
-        case .disk:
-            return Self(first: Row(label: "R", value: rate(rates?.0)), second: Row(label: "W", value: rate(rates?.1)))
-        case .cpuAndRAM:
-            return Self(first: Row(label: "CPU", value: percentage(cpu)), second: Row(label: "RAM", value: percentage(ram)))
+        case .network: rows = (Row("↑", rate(first)), Row("↓", rate(second)))
+        case .signalStrength: rows = (Row("WFI", measured(first, suffix: "dBm")), Row("SNR", measured(second, suffix: "dB")))
+        case .networkSpeed: rows = (Row("LNK", linkRate(first)), Row("PNG", measured(second, suffix: "ms")))
+        case .disk: rows = (Row("R", rate(first)), Row("W", rate(second)))
+        case .compute: rows = (Row("CPU", percent(first)), Row("GPU", percent(second)))
+        case .memory: rows = (Row("MEM", percent(first)), Row("SWP", scaled(second, units: ["B", "KB", "MB", "GB", "TB", "PB", "EB"])))
+        case .device: rows = (Row("PWR", percent(first)), Row("VOL", percent(second)))
+        case .temperature: rows = (Row("CPU T", temperature(first, unit)), Row("GPU T", temperature(second, unit)))
+        case .weather:
+            let low = temperature(second, unit)
+            let high = temperature(third, unit)
+            rows = (Row("AIR", temperature(first, unit)), Row("", high + "/" + low))
+        case .airQuality:
+            let current = first.flatMap { (0...99).contains($0) ? $0 : nil }
+            let maximum = second.flatMap { (0...99).contains($0) ? $0 : nil }
+            rows = (Row("UV", current == nil && maximum == nil ? "—" : integer(current) + "/" + integer(maximum)),
+                    Row("AQI", integer(third)))
+        case .power: rows = (Row("SYS", watts(first)), Row("BAT", watts(second)))
+        default: rows = (Row("", ""), Row("", ""))
+        }
+        return Self(first: rows.0, second: rows.1, detail: detail)
+    }
+
+    private static func integer(_ value: Double?) -> String {
+        guard let value, value.isFinite, abs(value) <= 9999 else { return "—" }
+        return String(Int(value.rounded()))
+    }
+
+    private static func measured(_ value: Double?, suffix: String) -> String {
+        let number = integer(value)
+        return number == "—" ? number : number + suffix
+    }
+
+    private static func linkRate(_ megabits: Double?) -> String {
+        guard let megabits, megabits.isFinite, megabits > 0 else { return "—" }
+        switch megabits {
+        case ..<0.9995: return measured(megabits * 1000, suffix: "K/s")
+        case ..<999.5: return measured(megabits, suffix: "M/s")
         default:
-            return Self(first: Row(label: "", value: ""), second: Row(label: "", value: ""))
+            let gigabits = megabits / 1000
+            if (gigabits * 10).rounded() < 100 {
+                return String(format: "%.1fG/s", locale: Locale(identifier: "en_US_POSIX"), gigabits)
+            }
+            return measured(gigabits, suffix: "G/s")
         }
     }
 
-    private static func percentage(_ value: Double?) -> String {
+    private static func percent(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "—" }
         return "\(Int(min(100, max(0, value)).rounded()))%"
     }
 
+    private static func temperature(_ value: Double?, _ unit: TemperatureUnit) -> String {
+        guard let value, (-120...160).contains(value) else { return "—" }
+        return integer(unit.convert(value)) + "°"
+    }
+
+    private static func watts(_ value: Double?) -> String {
+        guard let value, value.isFinite, abs(value) <= 4000 else { return "—" }
+        let rounded = (value * 10).rounded() / 10
+        return String(format: abs(rounded) >= 1000 ? "%.0fW" : "%.1fW",
+                      locale: Locale(identifier: "en_US_POSIX"), rounded == 0 ? 0 : rounded)
+    }
+
     static func rate(_ value: Double?) -> String {
-        guard var value, value.isFinite else { return "—" }
-        let units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s", "PB/s"]
+        scaled(value, units: ["B/s", "KB/s", "MB/s", "GB/s", "TB/s", "PB/s", "EB/s", "ZB/s", "YB/s"])
+    }
+
+    private static func scaled(_ input: Double?, units: [String]) -> String {
+        guard var value = input, value.isFinite, value >= 0 else { return "—" }
         var unit = 0
-        while value >= 999.5 && unit < units.count - 1 {
-            value /= 1000
-            unit += 1
-        }
-        // A value that rounds to 10.0 also uses the integer form.
+        while value >= 999.5 && unit < units.count - 1 { value /= 1000; unit += 1 }
+        guard value < 999.5 else { return "—" }
         let showsDecimal = (value * 10).rounded() < 100
         return String(format: showsDecimal ? "%.1f %@" : "%.0f %@",
                       locale: Locale(identifier: "en_US_POSIX"), value, units[unit])
@@ -161,36 +218,100 @@ final class SystemMetrics {
     private var network = Throughput()
     private var disk = Throughput()
     private var cpuPrevious: (busy: UInt64, idle: UInt64)?
+    private let gpu = GPUMetrics()
+    private let smc = SMCSensors()
 
     func reset(_ modes: Set<MenuBarDisplay>) {
         if modes.contains(.network) { network = Throughput() }
         if modes.contains(.disk) { disk = Throughput() }
-        if modes.contains(.cpuAndRAM) { cpuPrevious = nil }
+        if modes.contains(.compute) { cpuPrevious = nil; gpu.reset() }
+        if modes.contains(.temperature) || modes.contains(.power) { smc.close() }
     }
 
-    func read(_ mode: MenuBarDisplay) -> MetricReading {
+    func availability() -> Set<MenuBarDisplay> {
+        var available = MenuBarDisplay.core.union(MenuBarDisplay.weatherModes)
+        available.insert(.original)
+        available.insert(.cycle)
+        available.insert(.networkSpeed)
+        if WiFiMetrics.supported { available.insert(.signalStrength) }
+        if DeviceMetrics.batteryLevel() != nil || DeviceMetrics.volumeDevice() != nil && DeviceMetrics.volume() != nil {
+            available.insert(.device)
+        }
+        if smc.supportsTemperature() { available.insert(.temperature) }
+        if smc.supports("PSTR") || DeviceMetrics.hasSystemPowerTelemetry() || DeviceMetrics.batteryPowerSupported() {
+            available.insert(.power)
+        }
+        return available
+    }
+
+    func read(_ mode: MenuBarDisplay, unit: TemperatureUnit = .celsius) -> MetricReading {
         switch mode {
         case .network:
             let counters = Self.networkCounters()
-            return .reading(mode, rates: network.rates(counters, now: ProcessInfo.processInfo.systemUptime))
+            let rates = network.rates(counters, now: ProcessInfo.processInfo.systemUptime)
+            return .reading(mode, rates?.0, rates?.1)
+        case .signalStrength:
+            let signal = WiFiMetrics.signal()
+            return .reading(mode, signal.0, signal.1)
+        case .networkSpeed:
+            return .reading(mode, Self.linkRate(for: NetworkRoute.current()))
         case .disk:
             let counters = Self.diskCounters()
-            return .reading(mode, rates: disk.rates(counters, now: ProcessInfo.processInfo.systemUptime))
-        case .cpuAndRAM: return .reading(mode, cpu: cpuPercent(), ram: Self.memoryPercent())
-        default: return .placeholder(mode)
+            let rates = disk.rates(counters, now: ProcessInfo.processInfo.systemUptime)
+            return .reading(mode, rates?.0, rates?.1)
+        case .compute:
+            return .reading(mode, cpuPercent(), gpu.usage())
+        case .memory:
+            return .reading(mode, Self.memoryPercent(), Self.swapBytes())
+        case .device:
+            return .reading(mode, DeviceMetrics.batteryLevel(), DeviceMetrics.volume())
+        case .temperature:
+            let temperatures = smc.temperatures()
+            return .reading(mode, temperatures.0, temperatures.1, unit: unit, detail: unit.symbol)
+        case .power:
+            let power = DeviceMetrics.power(smc: smc)
+            return .reading(mode, power.0, power.1)
+        default:
+            return .placeholder(mode)
         }
     }
 
+    private static func swapBytes() -> Double? {
+        var swap = xsw_usage()
+        var size = MemoryLayout<xsw_usage>.size
+        guard sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0 else { return nil }
+        return Double(swap.xsu_used)
+    }
+
+    static func linkRate(for route: NetworkRoute?) -> Double? {
+        guard let interface = route?.interface else { return nil }
+        if let wifi = WiFiMetrics.linkRate(interface: interface) { return wifi }
+        guard let stats = networkInterfaces()?.first(where: { $0.name == interface }),
+              stats.data.ifi_baudrate > 0 else { return nil }
+        return Double(stats.data.ifi_baudrate) / 1_000_000
+    }
+
     private static func networkCounters() -> [String: Traffic]? {
+        guard let interfaces = networkInterfaces() else { return nil }
+        // These interfaces mirror or encapsulate traffic already counted on the uplink.
+        let virtual = ["utun", "ipsec", "bridge", "gif", "stf", "awdl", "llw", "anpi"]
+        var result: [String: Traffic] = [:]
+        for interface in interfaces where !virtual.contains(where: { interface.name.hasPrefix($0) }) {
+            result["\(interface.index):\(interface.name)"] =
+                Traffic(first: interface.data.ifi_obytes, second: interface.data.ifi_ibytes)
+        }
+        return result
+    }
+
+    private static func networkInterfaces() -> [(index: UInt16, name: String, data: if_data64)]? {
         var name = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
         var count = 0
         guard sysctl(&name, u_int(name.count), nil, &count, nil, 0) == 0, count > 0 else { return nil }
-        // Leave room for new interfaces between the sizing and reading calls.
         var bytes = [UInt8](repeating: 0, count: count + 4096)
         count = bytes.count
         guard sysctl(&name, u_int(name.count), &bytes, &count, nil, 0) == 0 else { return nil }
         return bytes.withUnsafeBytes { buffer in
-            var result: [String: Traffic] = [:]
+            var result: [(UInt16, String, if_data64)] = []
             var offset = 0
             while count - offset >= 4 {
                 let length = Int(buffer.loadUnaligned(fromByteOffset: offset, as: UInt16.self))
@@ -200,13 +321,7 @@ final class SystemMetrics {
                     var ifName = [CChar](repeating: 0, count: Int(IFNAMSIZ))
                     if header.ifm_flags & (IFF_UP | IFF_LOOPBACK) == IFF_UP,
                        if_indextoname(UInt32(header.ifm_index), &ifName) != nil {
-                        let interface = String(cString: ifName)
-                        // These interfaces mirror or encapsulate traffic already counted on the uplink.
-                        let virtual = ["utun", "ipsec", "bridge", "gif", "stf", "awdl", "llw", "anpi"]
-                        if !virtual.contains(where: { interface.hasPrefix($0) }) {
-                            result["\(header.ifm_index):\(interface)"] = Traffic(
-                                first: header.ifm_data.ifi_obytes, second: header.ifm_data.ifi_ibytes)
-                        }
+                        result.append((header.ifm_index, String(cString: ifName), header.ifm_data))
                     }
                 }
                 offset += length

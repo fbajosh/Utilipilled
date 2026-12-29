@@ -2,12 +2,13 @@
 
 Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. The menu also shows how far you are into Claude's weekly usage window and how much is on your clipboard.
 
-## 2.2.1 preview
+## 2.3.0 preview
 
-This branch contains BatchPlease and StatisticsSeven for soak testing. Both are under **OTHER PILLS** in the Utilipilled menu, or **Other tools** in Work mode. The Homebrew and GitHub downloads below install the current public release. To try these features, use a local preview build from this branch.
+This preview adds clipboard saving, batch media processing, a configurable ClaudeMaxxing reset, and expanded StatisticsSeven displays. Open **The fishbowl** in the Utilipilled menu, or **Other tools** in Work mode. The Homebrew and GitHub downloads below install the current public release. To try these features, use a local preview build from this branch.
 
-- For [BatchPlease](#batchplease), try a rename on a few sample files, check the preview, apply the rename, and undo it.
-- For [StatisticsSeven](#statisticsseven), try **Cycle** with **With cycle** selected under **Refresh rate**. Check that the item stays the same width and that the selected displays and timing carry over after relaunch.
+- For [BatchPlease](#batchplease), select a few sample files in Finder and try **Compress**, **Convert**, or **Strip**. Compare the output sizes and check that the originals stay in place.
+- For [Skibidi Clipboard](#skibidi-clipboard), copy a fenced code block, use a quick-save command, and check the saved extension and contents. Try **Save as…** to choose a different format or folder.
+- For [StatisticsSeven](#statisticsseven), open **Cycle**, choose several displays, and turn cycling on and off. Check that the item stays the same width in Cycle and that the list carries over after relaunch.
 
 ## Install
 
@@ -40,7 +41,7 @@ These shortcuts work while the Utilipilled menu is open:
 | ⌘S | SwitcherMogged | Organize switcher apps |
 | ⌘W | Normie mode | Work mode |
 
-The first four shortcuts toggle their pill. In Work mode, **OTHER PILLS** becomes **Other tools**, **BatchPlease** becomes **Batch Tools**, and **StatisticsSeven** becomes **Activity Statistics**. The readouts become **Claude usage target** and **Clipboard length**.
+The first four shortcuts toggle their pill. In Work mode, **The fishbowl** becomes **Other tools**, **BatchPlease** becomes **Batch Tools**, and **StatisticsSeven** becomes **Activity Statistics**. The readouts become **Claude usage target** and **Clipboard length**.
 
 ### NotificationRot
 
@@ -105,25 +106,41 @@ Cycle counts reset when you release Command or cancel. Either direction counts, 
 
 ### BatchPlease
 
-Select files or folders in Finder, then choose **BatchPlease → Batch rename…**. Replace text with literal, wildcard, or regex matching, add a prefix or suffix, or format names with an index, counter, or date. Extensions are preserved by default. In wildcard patterns, `*` captures any text and `?` captures one character. Use `$1`, `$2`, and so on in wildcard or regex replacements.
+Select files or folders in Finder, then choose **BatchPlease → Rename…**. Replace text with literal, wildcard, or regex matching, add a prefix or suffix, or format names with an index, counter, or date. Extensions are preserved by default. In wildcard patterns, `*` captures any text and `?` captures one character. Use `$1`, `$2`, and so on in wildcard or regex replacements.
 
-Review the original and new names before applying. Turn on **Number duplicate names** to add suffixes like ` (1)` and ` (2)` when multiple items would get the same name in one folder. Numbering is off by default. The app blocks remaining conflicts and can undo the last successful batch until it quits. macOS may ask for Finder Automation access the first time you open Batch Rename.
+Review the original and new names before applying. Turn on **Number duplicate names** to add suffixes like ` (1)` and ` (2)` when multiple items would get the same name in one folder. Numbering is off by default. The app blocks remaining conflicts and can undo the last successful batch until it quits.
+
+**Compress…** reduces image, video, or audio file size. Set quality, an optional image or video size limit, a maximum video resolution, or an audio bitrate. The H.264/AAC compatibility preset requires FFmpeg.
+
+**Convert…** shows the formats available for the selected media. ImageIO and AVFoundation handle common raster, video, and audio formats. Optional FFmpeg encoders add formats such as WebM, MP3, and FLAC. SVG conversion to PNG or PDF uses librsvg. For PNG, set dimensions and choose 1×, 2×, or 3× scale.
+
+**Strip…** removes selected metadata categories from JPEG, PNG, TIFF, and supported audio and video containers through image copying or stream remuxing. Format-required properties such as image orientation are preserved. Some formats require FFmpeg and ffprobe, and container remuxing may leave metadata embedded inside encoded streams.
+
+The three media commands preview output paths and save copies alongside the originals or in a folder you choose. You can cancel during processing and review completed, failed, and skipped files afterward. macOS may ask for Finder Automation access the first time you use a BatchPlease command.
 
 ### StatisticsSeven
 
-Choose **StatisticsSeven** to show network throughput, disk activity, or CPU and RAM usage in Utilipilled’s existing menu bar item. **Default** restores the pill icon. **Cycle** rotates the enabled displays at a fixed width. Use **Interval** to set the rotation speed and **Display** to choose what rotates. The default cycle includes all three metric displays and changes every five seconds. **Refresh rate** defaults to one second. In Cycle mode, it offers rates faster than the rotation interval and **With cycle** to refresh only on each rotation.
+Choose **StatisticsSeven** to show Network, Signal strength, Network speed, Disk Activity, Compute, Memory, Device, Temperature, Weather, Air Quality, or Power in Utilipilled’s existing menu bar item. **Default** restores the pill icon. Open **Cycle** to choose participating displays or switch cycling on and off. Turning Cycle off restores your previous standalone display and keeps your rotation list. **Interval** controls how quickly the list rotates. Metrics refresh on their own schedules, independent of rotation.
 
-Each readout puts labels on the left and values on the right. Network and disk rates show one decimal below 10 in the displayed unit and round to whole numbers from 10 up.
+Each readout puts labels on the left and values on the right. Network and disk rates show one decimal below 10 in the displayed unit and round to whole numbers from 10 up. An em dash indicates a missing value. Hardware availability varies by Mac.
+
+**Signal strength** shows Wi-Fi RSSI and signal-to-noise ratio. **Network speed** shows the negotiated link rate in bits per second and pings the default gateway every five seconds while the display is active.
+
+The **Conditions** section of **Weather** contains Fahrenheit, Celsius, and **Weather location…**. The location picker accepts latitude and longitude or uses Location Services with your permission. The temperature unit applies to both outdoor and hardware temperatures. Weather checks for updates every 15 minutes, and Air Quality every 30 minutes, while their displays are active. [Weather data by Open-Meteo](https://open-meteo.com/en/docs) and [air quality data by Open-Meteo](https://open-meteo.com/en/docs/air-quality-api).
+
+The read-only hardware reporting paths use the SMC key references and GPU residency channel documented by [macos-smc](https://github.com/sebhildebrandt/macos-smc/blob/main/docs/smc-keys.md).
 
 ### ClaudeMaxxing
 
-ClaudeMaxxing is a weekly clock for pacing Claude usage. It shows the percentage of time elapsed in the usage window, rounded to a whole percent. It resets Wednesday at **16:00 UTC**. The reset is fixed in UTC, so the local time may shift with daylight saving.
+ClaudeMaxxing is a weekly clock for pacing Claude usage. It shows the percentage of time elapsed in the usage window, rounded to a whole percent. The default reset is Wednesday at **16:00 UTC**. Choose **Set reset schedule…** to pick a weekday and time in your local time zone. Utilipilled saves the schedule in UTC, so daylight saving changes the displayed local time while the UTC reset stays fixed.
 
 ### Skibidi Clipboard
 
 Open the Utilipilled menu to see the character count of copied text. For images and other non-text contents, the row shows a size, such as **52.1 MB**. For copied files, it uses the file size when available.
 
-The readout appears below ClaudeMaxxing. Clipboard contents are read only when you open the menu and are never saved. macOS may ask for clipboard access.
+Open **Skibidi Clipboard** above ClaudeMaxxing. **Quick save to default location** detects the format and saves a timestamped file such as `clipboard_260719140732.txt`. When Finder is frontmost, **Quick save to Finder location** saves in the folder shown in its front window, or on the Desktop if no Finder window is open. Use **Save as…** to change the filename, format, or destination. **Set default location…** changes your preferred folder, and **Open default location** opens it in Finder.
+
+Supported content includes plain text, Markdown, common source code, CSV, TSV, JSON, YAML, XML, HTML, SVG, PNG, RTF, and PDF. An enclosing Markdown fence is removed when saving the contents as source code. The commands preserve the clipboard and use a different name if an automatic save would collide. macOS may ask for clipboard access.
 
 ## If alert sounds don't return
 
@@ -139,7 +156,7 @@ If both the app and helper are killed, reopening the app retries recovery.
 
 ## Privacy and permissions
 
-The app does not capture camera frames, record audio, read Messages data, or connect to the network. SwitcherMogged requests Accessibility only when you explicitly enable it; unrelated keyboard input is not stored or logged. The other pills do not need Accessibility. The app does not request Camera, Microphone, Screen Recording, Full Disk Access, notification or administrator permissions. It doesn't even collect usage information, and it has no method to communicate anything back.
+The app does not capture camera frames, record audio, read Messages data, or collect usage information. SwitcherMogged requests Accessibility only when you explicitly enable it; unrelated keyboard input is not stored or logged. The other pills do not need Accessibility. The app does not request Camera, Microphone, Screen Recording, Full Disk Access, notification or administrator permissions. The optional Weather and Air Quality displays send approximate coordinates to Open-Meteo when enabled. Automatic location optionally uses macOS Location Services.
 
 ## Update or uninstall
 
