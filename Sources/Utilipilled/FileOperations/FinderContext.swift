@@ -1,8 +1,6 @@
 import AppKit
 
 enum FinderContext {
-    static let bundleIdentifier = "com.apple.finder"
-
     static func selection() throws -> [URL] {
         let source = """
         tell application id "com.apple.finder"
@@ -23,14 +21,14 @@ enum FinderContext {
         }
     }
 
-    static func visibleDirectory() throws -> URL {
+    static func frontWindowDirectory() throws -> URL {
         let source = """
         tell application id "com.apple.finder"
-            if (count of Finder windows) is 0 then
+            set openWindows to (get every Finder window whose collapsed is false)
+            if openWindows is {} then
                 return URL of desktop
-            else
-                return URL of target of front Finder window
             end if
+            return URL of target of item 1 of openWindows
         end tell
         """
         let result = try run(source, error: "Open a folder in Finder, then try Quick save to Finder location again.")

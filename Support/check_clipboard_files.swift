@@ -96,12 +96,9 @@ import UniformTypeIdentifiers
         defer { defaults.removePersistentDomain(forName: suite) }
         let menu = ClipboardSaveMenu(defaults: defaults)
         let finder = menu.menu.item(withTitle: "Quick save to Finder location")!
-        menu.updateContext(frontmostBundleID: "com.apple.TextEdit")
-        precondition(finder.isHidden)
-        menu.updateContext(frontmostBundleID: FinderContext.bundleIdentifier)
-        precondition(!finder.isHidden)
         let openLocation = menu.menu.item(withTitle: "Open default location")!
         menu.menuNeedsUpdate(menu.menu)
+        precondition(!finder.isHidden && finder.isEnabled)
         precondition(!openLocation.isEnabled)
         defaults.set(folder.path, forKey: "skibidiClipboard.saveDirectory")
         menu.menuNeedsUpdate(menu.menu)

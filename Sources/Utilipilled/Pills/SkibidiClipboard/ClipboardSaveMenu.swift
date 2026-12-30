@@ -8,7 +8,6 @@ final class ClipboardSaveMenu: NSObject, NSMenuDelegate {
     private let queue = DispatchQueue(label: "Utilipilled.clipboard-save", qos: .userInitiated)
     private var confirmation: NSPanel?
     private(set) var busy = false
-    private var finderSaveItem: NSMenuItem!
     private var openLocationItem: NSMenuItem!
     private let locationKey = "skibidiClipboard.saveDirectory"
 
@@ -18,9 +17,7 @@ final class ClipboardSaveMenu: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         menu.delegate = self
         menu.addItem(withTitle: "Quick save to default location", action: #selector(quickSave), keyEquivalent: "").target = self
-        finderSaveItem = menu.addItem(withTitle: "Quick save to Finder location", action: #selector(quickSaveToFinder), keyEquivalent: "")
-        finderSaveItem.target = self
-        finderSaveItem.isHidden = true
+        menu.addItem(withTitle: "Quick save to Finder location", action: #selector(quickSaveToFinder), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Save as…", action: #selector(saveAs), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Set default location…", action: #selector(setLocation), keyEquivalent: "").target = self
         openLocationItem = menu.addItem(withTitle: "Open default location", action: #selector(openLocation), keyEquivalent: "")
@@ -29,10 +26,6 @@ final class ClipboardSaveMenu: NSObject, NSMenuDelegate {
 
     private var location: URL? {
         defaults.string(forKey: locationKey).map { URL(fileURLWithPath: $0, isDirectory: true) }
-    }
-
-    func updateContext(frontmostBundleID: String?) {
-        finderSaveItem.isHidden = frontmostBundleID != FinderContext.bundleIdentifier
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -44,10 +37,10 @@ final class ClipboardSaveMenu: NSObject, NSMenuDelegate {
     @objc private func saveAs() { prepare(.savePanel) }
 
     @objc private func quickSaveToFinder() {
-        guard !busy, !finderSaveItem.isHidden else { return }
+        guard !busy else { return }
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.busy else { return }
-            do { self.prepare(.quickFolder(try FinderContext.visibleDirectory())) }
+            do { self.prepare(.quickFolder(try FinderContext.frontWindowDirectory())) }
             catch { self.present(error) }
         }
     }

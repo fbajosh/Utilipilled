@@ -112,6 +112,7 @@ struct RulerCalibrationView: View {
                 }
 
                 if let display = model.display {
+                    let physical = model.physical
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 5) {
                         info("Display", display.manufacturer.map { manufacturer in
                             display.model.map { "\(manufacturer) · Model \($0)" } ?? manufacturer
@@ -119,7 +120,8 @@ struct RulerCalibrationView: View {
                         info("Logical resolution", pair(display.logical, unit: "pt"))
                         info("Backing resolution", pair(display.backing, unit: "px") + " · \(display.screen.backingScaleFactor.formatted())×")
                         info("Native resolution", display.native.map { pair($0, unit: "px") } ?? "Unavailable")
-                        info("Physical size", model.physical.map { pair($0, unit: "mm", precision: 1) } ?? "Calibration required")
+                        info("Physical size", physical.map(physicalSize) ?? "Calibration required")
+                        info("Diagonal", physical.map(physicalDiagonal) ?? "Unavailable")
                         info("Physical density", model.density.map { pair($0, unit: "ppi", precision: 1) } ?? "Unavailable")
                     }
                     .font(.callout)
@@ -193,8 +195,22 @@ struct RulerCalibrationView: View {
     }
 
     private func pair(_ size: CGSize, unit: String, precision: Int = 0) -> String {
-        let width = String(format: "%.*f", locale: .current, precision, Double(size.width))
-        let height = String(format: "%.*f", locale: .current, precision, Double(size.height))
+        let width = number(size.width, precision: precision)
+        let height = number(size.height, precision: precision)
         return "\(width) × \(height) \(unit)"
+    }
+
+    private func physicalSize(_ millimeters: CGSize) -> String {
+        let inches = CGSize(width: millimeters.width / 25.4, height: millimeters.height / 25.4)
+        return pair(millimeters, unit: "mm", precision: 1) + " · " + pair(inches, unit: "in", precision: 2)
+    }
+
+    private func physicalDiagonal(_ millimeters: CGSize) -> String {
+        let diagonal = hypot(millimeters.width, millimeters.height)
+        return "\(number(diagonal, precision: 1)) mm · \(number(diagonal / 25.4, precision: 2)) in"
+    }
+
+    private func number(_ value: CGFloat, precision: Int) -> String {
+        String(format: "%.*f", locale: .current, precision, Double(value))
     }
 }

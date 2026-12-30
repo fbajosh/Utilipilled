@@ -1,18 +1,16 @@
 # Utilipilled
 
-Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. The menu also shows how far you are into Claude's weekly usage window and how much is on your clipboard.
+Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. You can also measure the screen, process Finder files in batches, save your clipboard to a file, and show system metrics in the menu bar.
 
-## 2.4.0 preview
+## 2.4.1 preview
 
-Every pill opens from its own menu row, with status at a glance where available. StatisticsSeven uses native rows for standalone display choices, and the menu-bar tooltip checks that the pointer is over the icon.
+This branch includes the [redesigned menu](#use-the-menu) and the new pills below.
 
-This preview also includes the 2.3.0 feature work. The links under Install point to the current public release.
+- Clipboard quick save uses the topmost Finder window, including when Finder is in the background or the window is on another display.
+- ScreenMogged calibration shows width, height, and diagonal in millimeters and inches.
+- Batch Compress shows resolution presets as `1080p` and `2160p`.
 
-- [ScreenMogged](#screenmogged) measures screen areas in points, pixels, or physical units.
-- [BatchPlease](#batchplease) adds batch renaming, media compression, conversion, and metadata removal.
-- [Skibidi Clipboard](#skibidi-clipboard) saves clipboard contents to a file, including quick saves to the active Finder folder.
-- [StatisticsSeven](#statisticsseven) shows system metrics in the menu bar and can rotate through selected displays.
-- [ClaudeMaxxing](#claudemaxxing) supports a configurable weekly reset schedule.
+The links under Install point to the current public release. To try 2.4.1, build this branch from source.
 
 ## Install
 
@@ -29,23 +27,23 @@ The release isn't notarized by Apple. If macOS blocks it, try opening the app, t
 
 ## Use the menu
 
-Open Utilipilled and click its menu-bar icon. The icon stays visible while the app runs, and the app has no Dock icon. Use **Launch at login** to start it automatically, **About Utilipilled…** for the version and icon credits, and **Quit Utilipilled** to close it.
+Click the Utilipilled menu-bar icon. The menu lists each pill on its own row, with its status or readout beside the arrow where applicable. Open a pill’s submenu for its controls and settings.
 
-The icon switches to its active artwork when NotificationRot is suppressing alerts, CaffeinePilled or AuraSwitcher is enabled, or PowerYeeted is hiding a battery item.
+| Pill, in menu order | Work mode label | Main menu readout | Toggle |
+| --- | --- | --- | --- |
+| [NotificationRot](#notificationrot) | Mute notifications on video | Ready, Active, or Disabled | ⌘N |
+| [CaffeinePilled](#caffeinepilled) | Keep screen awake | Active or Inactive | ⌘C |
+| [PowerYeeted](#poweryeeted) | Hide battery info | Battery percentage and charging status when enabled | ⌘B |
+| [AuraSwitcher](#auraswitcher-preview) | Organize switcher apps | Number of running apps marked hidden, or Inactive | ⌘S |
+| [SkibidiClipboard](#skibidi-clipboard) | Clipboard length | Character count or file size | |
+| [ClaudeMaxxing](#claudemaxxing) | Claude usage target | Percentage of the weekly window elapsed | |
+| [BatchPlease](#batchplease) | Batch Tools | | |
+| [StatisticsSeven](#statisticsseven) | Activity Statistics | | |
+| [ScreenMogged](#screenmogged) | Screen ruler | | |
 
-The mode toggle sits below **Launch at login**. It reads **Normie mode** by default. Turn it on for plain-language labels and the toggle changes to **Work mode**. Utilipilled remembers your choice.
+Use **Launch at login**, **Normie mode**, **About Utilipilled…**, and **Quit Utilipilled** at the bottom of the menu. Turn on **Normie mode** for plain-language pill names. The toggle then reads **Work mode**, and Utilipilled remembers your choice. The shortcuts in the table work while the menu is open, as do ⌘W for the mode toggle and ⌘Q to quit.
 
-These shortcuts work while the Utilipilled menu is open:
-
-| Shortcut | Default label | Work mode label |
-| --- | --- | --- |
-| ⌘N | NotificationRot | Mute notifications on video |
-| ⌘C | CaffeinePilled | Keep screen awake |
-| ⌘B | PowerYeeted | Hide battery info |
-| ⌘S | AuraSwitcher | Organize switcher apps |
-| ⌘W | Normie mode | Work mode |
-
-The first four shortcuts toggle their pill. In Work mode, **BatchPlease** becomes **Batch Tools**, **StatisticsSeven** becomes **Activity Statistics**, and **ScreenMogged** becomes **Screen ruler**. The readouts become **Claude usage target** and **Clipboard length**.
+The default icon switches to its active artwork when NotificationRot is suppressing alerts, CaffeinePilled or AuraSwitcher is enabled, or PowerYeeted is hiding a battery item. Hover over the icon or the selected StatisticsSeven display for details.
 
 ### NotificationRot
 
@@ -53,6 +51,7 @@ NotificationRot is enabled by default. It mutes **system alert volume** while a 
 
 - **Disable** restores sounds and turns off automatic quieting.
 - **Restore sounds for this session** restores alert volume and pauses quieting until all cameras are idle. If you raise alert volume yourself during a session, Utilipilled keeps your new setting for that session.
+- **Status** shows whether the camera is idle or in use and whether alerts are quiet.
 - **Scope: all system alerts…** opens macOS Sound settings.
 
 Camera detection depends on the driver, so external and virtual cameras may behave differently. Screen sharing alone doesn't trigger quieting. Apps that play alerts as media can still make sound.
@@ -73,15 +72,15 @@ Quitting releases sleep prevention. Relaunching resumes an unexpired timed sessi
 
 PowerYeeted frees up space in the macOS menu bar by hiding the battery percentage, battery icon, or both when the battery is at or above a level you choose. It brings them back automatically when the battery drops below that level.
 
-With the default settings, choosing **Enable** hides the percentage at **90% or higher**, leaves the battery icon visible, and brings the percentage back at **89%**. You can check the live percentage anytime in PowerYeeted’s **Disable** row. The badge shows a bolt while charging or **AC** when plugged in without charging. On macOS 13, the readout uses a bolt for charging and a plug for external power while the battery is idle.
+With the default settings, choosing **Enable** hides the percentage at **90% or higher**, leaves the battery icon visible, and brings the percentage back at **89%**. The main **PowerYeeted** row shows the live battery percentage while enabled. The badge shows a bolt while charging or **AC** when plugged in without charging.
 
 Set three independent options under **PowerYeeted**:
 
 | Option | Choices |
 | --- | --- |
 | Threshold | **100%**, **90%**, or **80%**. Hide at or above that level. |
-| When to hide | **When charging** applies the threshold during active charging. **Always** applies it regardless of charging state. |
-| What to hide | **Battery**, **Percentage**, or **Both**. |
+| State | **When charging** applies the threshold during active charging. **Always** applies it regardless of charging state. |
+| Display | **Battery**, **Percentage**, or **Both**. |
 
 PowerYeeted starts disabled, with **90%**, **Always**, and **Percentage** selected. Changing what it hides restores the old target's setting. Disabling or quitting restores your original battery display settings.
 
@@ -108,13 +107,25 @@ Use **AuraSwitcher → Show hidden apps** to choose when checked apps appear:
 
 Cycle counts reset when you release Command or cancel. Either direction counts, and reversing partway through a cycle backtracks. If every running app is checked, any mode that reveals them shows them immediately. If interception can't start or stops working, the native shortcut remains available. Some native behaviors are still being tested. [AuraSwitcher validation status](docs/SWITCHER_HIDER_VALIDATION.md).
 
+### Skibidi Clipboard
+
+Open the Utilipilled menu to see the character count of copied text. For images and other non-text contents, the row shows a size, such as **52.1 MB**. For copied files, it uses the file size when available.
+
+Open **SkibidiClipboard** above ClaudeMaxxing. **Quick save to default location** detects the format and saves a timestamped file such as `clipboard_260719140732.txt`. **Quick save to Finder location** saves in Finder’s topmost non-minimized window, including when another app is active or the window is on another display. If there’s no non-minimized Finder window, it saves to the Desktop. Use **Save as…** to change the filename, format, or destination. **Set default location…** changes your preferred folder, and **Open default location** opens it in Finder.
+
+Supported content includes plain text, Markdown, common source code, CSV, TSV, JSON, YAML, XML, HTML, SVG, PNG, RTF, and PDF. An enclosing Markdown fence is removed when saving the contents as source code. The commands preserve the clipboard and use a different name if an automatic save would collide. macOS may ask for clipboard access or Finder Automation permission when you use the relevant command.
+
+### ClaudeMaxxing
+
+ClaudeMaxxing is a weekly clock for pacing Claude usage. It shows the percentage of time elapsed in the usage window, rounded to a whole percent. The default reset is Wednesday at **16:00 UTC**. Choose **Set reset schedule…** to pick a weekday and time in your local time zone. Utilipilled saves the schedule in UTC, so daylight saving changes the displayed local time while the UTC reset stays fixed.
+
 ### BatchPlease
 
 Select files or folders in Finder, then choose **BatchPlease → Rename…**. Replace text with literal, wildcard, or regex matching, add a prefix or suffix, or format names with an index, counter, or date. Extensions are preserved by default. In wildcard patterns, `*` captures any text and `?` captures one character. Use `$1`, `$2`, and so on in wildcard or regex replacements.
 
 Review the original and new names before applying. Turn on **Number duplicate names** to add suffixes like ` (1)` and ` (2)` when multiple items would get the same name in one folder. Numbering is off by default. The app blocks remaining conflicts and can undo the last successful batch until it quits.
 
-**Compress…** reduces image, video, or audio file size. Set quality, an optional image or video size limit, a maximum video resolution, or an audio bitrate. The H.264/AAC compatibility preset requires FFmpeg.
+**Compress…** reduces image, video, or audio file size. Set quality, an optional image or video size limit, a maximum video resolution from **480p** through **2160p**, or an audio bitrate. The H.264/AAC compatibility preset requires FFmpeg.
 
 **Convert…** shows the formats available for the selected media. ImageIO and AVFoundation handle common raster, video, and audio formats. Optional FFmpeg encoders add formats such as WebM, MP3, and FLAC. SVG conversion to PNG or PDF uses librsvg. For PNG, set dimensions and choose 1×, 2×, or 3× scale.
 
@@ -136,23 +147,11 @@ The read-only hardware reporting paths use the SMC key references and GPU reside
 
 ### ScreenMogged
 
-Choose **ScreenMogged → Measure screen…**, then drag a rectangle on one display. The readout shows the pointer’s coordinates before you drag and the rectangle’s dimensions as you drag. Release the mouse to freeze the measurement. Press **Tab** to change units, **Return** to copy the dimensions, or **Escape** to dismiss. While dragging, hold **Space** to move the rectangle or **Shift** to lock movement to one axis.
+Choose **ScreenMogged → Measure screen…**, then drag a rectangle on one display. The readout shows coordinates such as `1234, 1024 pt` before you drag and dimensions such as `400 × 300 pt` as you drag. Release the mouse to freeze the measurement. Press **Tab** to change units, **Return** to copy the dimensions, or **Escape** to dismiss. While dragging, hold **Space** to move the rectangle or **Shift** to lock movement to one axis.
 
-Measurements default to logical points. Physical pixels use the display’s native pixel grid, including when macOS uses a scaled resolution. Metric measurements switch between millimeters and centimeters, and imperial measurements use inches. **Display calibration…** lets you use the reported display size, enter a diagonal, or match a reference line to an object of known length. Calibration is saved separately for each display. Automatic physical measurements depend on the reported display size. If it’s unavailable, calibrate the display to use physical units.
+Measurements default to logical points. Physical pixels use the display’s native pixel grid, including when macOS uses a scaled resolution. Metric measurements switch between millimeters and centimeters, and imperial measurements use inches. **Display calibration…** shows the display’s physical width, height, and diagonal in millimeters and inches. Use the reported size, enter the diagonal in inches, or match a reference line to an object of known length. Calibration is saved separately for each display. If the reported size is unavailable or unreliable, calibrate the display to use physical units.
 
 Set an optional global shortcut under **Keyboard shortcut…**. ScreenMogged draws an overlay and copies dimension text to the clipboard, with no screenshot files.
-
-### ClaudeMaxxing
-
-ClaudeMaxxing is a weekly clock for pacing Claude usage. It shows the percentage of time elapsed in the usage window, rounded to a whole percent. The default reset is Wednesday at **16:00 UTC**. Choose **Set reset schedule…** to pick a weekday and time in your local time zone. Utilipilled saves the schedule in UTC, so daylight saving changes the displayed local time while the UTC reset stays fixed.
-
-### Skibidi Clipboard
-
-Open the Utilipilled menu to see the character count of copied text. For images and other non-text contents, the row shows a size, such as **52.1 MB**. For copied files, it uses the file size when available.
-
-Open **SkibidiClipboard** above ClaudeMaxxing. **Quick save to default location** detects the format and saves a timestamped file such as `clipboard_260719140732.txt`. When Finder is frontmost, **Quick save to Finder location** saves in the folder shown in its front window, or on the Desktop if no Finder window is open. Use **Save as…** to change the filename, format, or destination. **Set default location…** changes your preferred folder, and **Open default location** opens it in Finder.
-
-Supported content includes plain text, Markdown, common source code, CSV, TSV, JSON, YAML, XML, HTML, SVG, PNG, RTF, and PDF. An enclosing Markdown fence is removed when saving the contents as source code. The commands preserve the clipboard and use a different name if an automatic save would collide. macOS may ask for clipboard access.
 
 ## If alert sounds don't return
 

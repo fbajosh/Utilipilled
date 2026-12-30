@@ -262,7 +262,9 @@ struct MediaBatchView: View {
                 TextField("Target size (MB, optional)", text: $model.settings.videoTargetMB)
                 Picker("Maximum resolution", selection: $model.settings.resolution) {
                     Text("Original").tag(0)
-                    ForEach([480, 720, 1080, 2160], id: \.self) { Text("\($0)p").tag($0) }
+                    ForEach([480, 720, 1080, 2160], id: \.self) { resolution in
+                        Text(verbatim: "\(resolution)p").tag(resolution)
+                    }
                 }
                 Toggle("Compatibility preset", isOn: $model.settings.compatibility)
                     .disabled(!model.hasCompatibility)

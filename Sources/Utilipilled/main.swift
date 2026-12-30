@@ -271,7 +271,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     }
     func menuWillOpen(_ menu: NSMenu) {
         guard menu === item.menu else { return }
-        clipboardSaver.updateContext(frontmostBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         refreshClipboardReadout()
         claudeTargetTimer?.invalidate()
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
