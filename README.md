@@ -2,13 +2,17 @@
 
 Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. The menu also shows how far you are into Claude's weekly usage window and how much is on your clipboard.
 
-## 2.3.0 preview
+## 2.4.0 preview
 
-This preview adds ScreenMogged, clipboard saving, batch media processing, a configurable ClaudeMaxxing reset, and expanded StatisticsSeven displays. Open **The fishbowl** in the Utilipilled menu, or **Other tools** in Work mode. The Homebrew and GitHub downloads below install the current public release. To try these features, use a local preview build from this branch.
+Every pill opens from its own menu row, with status at a glance where available. StatisticsSeven uses native rows for standalone display choices, and the menu-bar tooltip checks that the pointer is over the icon.
 
-- For [BatchPlease](#batchplease), select a few sample files in Finder and try **Compress**, **Convert**, or **Strip**. Compare the output sizes and check that the originals stay in place.
-- For [Skibidi Clipboard](#skibidi-clipboard), copy a fenced code block, use a quick-save command, and check the saved extension and contents. Try **Save as…** to choose a different format or folder.
-- For [StatisticsSeven](#statisticsseven), open **Cycle**, choose several displays, and turn cycling on and off. Check that the item stays the same width in Cycle and that the list carries over after relaunch.
+This preview also includes the 2.3.0 feature work. The links under Install point to the current public release.
+
+- [ScreenMogged](#screenmogged) measures screen areas in points, pixels, or physical units.
+- [BatchPlease](#batchplease) adds batch renaming, media compression, conversion, and metadata removal.
+- [Skibidi Clipboard](#skibidi-clipboard) saves clipboard contents to a file, including quick saves to the active Finder folder.
+- [StatisticsSeven](#statisticsseven) shows system metrics in the menu bar and can rotate through selected displays.
+- [ClaudeMaxxing](#claudemaxxing) supports a configurable weekly reset schedule.
 
 ## Install
 
@@ -41,7 +45,7 @@ These shortcuts work while the Utilipilled menu is open:
 | ⌘S | AuraSwitcher | Organize switcher apps |
 | ⌘W | Normie mode | Work mode |
 
-The first four shortcuts toggle their pill. In Work mode, **The fishbowl** becomes **Other tools**, **BatchPlease** becomes **Batch Tools**, **StatisticsSeven** becomes **Activity Statistics**, and **ScreenMogged** becomes **Screen ruler**. The readouts become **Claude usage target** and **Clipboard length**.
+The first four shortcuts toggle their pill. In Work mode, **BatchPlease** becomes **Batch Tools**, **StatisticsSeven** becomes **Activity Statistics**, and **ScreenMogged** becomes **Screen ruler**. The readouts become **Claude usage target** and **Clipboard length**.
 
 ### NotificationRot
 
@@ -71,7 +75,7 @@ PowerYeeted frees up space in the macOS menu bar by hiding the battery percentag
 
 With the default settings, choosing **Enable** hides the percentage at **90% or higher**, leaves the battery icon visible, and brings the percentage back at **89%**. You can check the live percentage anytime in PowerYeeted’s **Disable** row. The badge shows a bolt while charging or **AC** when plugged in without charging. On macOS 13, the readout uses a bolt for charging and a plug for external power while the battery is idle.
 
-Set three independent options in the **Threshold** submenu:
+Set three independent options under **PowerYeeted**:
 
 | Option | Choices |
 | --- | --- |
@@ -82,17 +86,17 @@ Set three independent options in the **Threshold** submenu:
 PowerYeeted starts disabled, with **90%**, **Always**, and **Percentage** selected. Changing what it hides restores the old target's setting. Disabling or quitting restores your original battery display settings.
 
 
-On supported Apple silicon Macs running macOS 26.4 or later in the 26 series, or macOS 27, **Threshold → Charge to Full Now** appears when macOS offers a temporary charging override. The saved charge limit stays in place.
+On supported Apple silicon Macs running macOS 26.4 or later in the 26 series, or macOS 27, **PowerYeeted → Charge to Full Now** appears when macOS offers a temporary charging override. The saved charge limit stays in place.
 
 ### AuraSwitcher (preview)
 
 AuraSwitcher replaces Command-Tab so you can hide or deprioritize apps. It's disabled by default and requires macOS 26 or 27 on Apple silicon. Choose **Enable**, grant Accessibility if prompted, then choose **Enable** again.
 
-Check apps under **Hide apps → Running** or **Not running**. Your choices persist across relaunches and while AuraSwitcher is disabled. The **Hide apps** row lists checked running apps in switcher order, most recently used first. If the list is too wide, it shows as many names as fit followed by **& N more**, or just the total if no names fit.
+Check apps under **AuraSwitcher → Running** or **Not running**. Your choices persist across relaunches and while AuraSwitcher is disabled. The **AuraSwitcher** badge counts checked running apps while the pill is active.
 
-**Hide apps → Hide apps after** controls how long a checked app stays in the main switcher order after you switch away from it. Choose **0 seconds** (default), **10 seconds**, or **30 seconds**. With a delay set, the app stays in the main order while you use it, and each switch away starts a fresh countdown. When the timer expires, its usual hidden or deprioritized behavior resumes the next time you open the switcher.
+**AuraSwitcher → Hide apps after** controls how long a checked app stays in the main switcher order after you switch away from it. Choose **0 seconds** (default), **10 seconds**, or **30 seconds**. With a delay set, the app stays in the main order while you use it, and each switch away starts a fresh countdown. When the timer expires, its usual hidden or deprioritized behavior resumes the next time you open the switcher.
 
-Use **Hide apps → Show hidden apps** to choose when checked apps appear:
+Use **AuraSwitcher → Show hidden apps** to choose when checked apps appear:
 
 | Setting | What happens |
 | --- | --- |
@@ -146,7 +150,7 @@ ClaudeMaxxing is a weekly clock for pacing Claude usage. It shows the percentage
 
 Open the Utilipilled menu to see the character count of copied text. For images and other non-text contents, the row shows a size, such as **52.1 MB**. For copied files, it uses the file size when available.
 
-Open **Skibidi Clipboard** above ClaudeMaxxing. **Quick save to default location** detects the format and saves a timestamped file such as `clipboard_260719140732.txt`. When Finder is frontmost, **Quick save to Finder location** saves in the folder shown in its front window, or on the Desktop if no Finder window is open. Use **Save as…** to change the filename, format, or destination. **Set default location…** changes your preferred folder, and **Open default location** opens it in Finder.
+Open **SkibidiClipboard** above ClaudeMaxxing. **Quick save to default location** detects the format and saves a timestamped file such as `clipboard_260719140732.txt`. When Finder is frontmost, **Quick save to Finder location** saves in the folder shown in its front window, or on the Desktop if no Finder window is open. Use **Save as…** to change the filename, format, or destination. **Set default location…** changes your preferred folder, and **Open default location** opens it in Finder.
 
 Supported content includes plain text, Markdown, common source code, CSV, TSV, JSON, YAML, XML, HTML, SVG, PNG, RTF, and PDF. An enclosing Markdown fence is removed when saving the contents as source code. The commands preserve the clipboard and use a different name if an automatic save would collide. macOS may ask for clipboard access.
 
