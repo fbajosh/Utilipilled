@@ -43,7 +43,7 @@ import UniformTypeIdentifiers
         precondition(file.detected == .ts && String(decoding: contents, as: UTF8.self) == "const n: number = 7;")
         precondition(board.changeCount == old && board.string(forType: .string) == wrapped)
         let textCount = SkibidiClipboard.readout(for: board)
-        precondition(textCount == "\(wrapped.count) characters")
+        precondition(textCount == "\(wrapped.count) char.")
         put("<p>hello</p>", type: .html)
         let html = try ClipboardFile.read(from: board)
         precondition(html.detected == .html)

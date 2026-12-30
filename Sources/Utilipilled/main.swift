@@ -86,14 +86,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var awakeItem: NSMenuItem!
     private var loginItem: NSMenuItem!
     private var workModeItem: NSMenuItem!
+    private var quitItem: NSMenuItem!
     private var workMode = UserDefaults.standard.bool(forKey: "workMode")
     private var workModeTitle: String { workMode ? "Work mode" : "Normie mode" }
+    private var quitTitle: String { workMode ? "Quit Utilipilled" : "Ohio" }
     private var controlItems: [NSMenuItem] = []
     private let pillReadouts = PillMenuReadouts()
     private var pillNames: [String] {
         workMode
             ? ["Mute notifications on video", "Keep screen awake", "Hide battery info", "Organize switcher apps"]
-            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "AuraSwitcher"]
+            : ["NotificationRot", "Screenina Cappuccina", "PowerYeeted", "AuraSwitcher"]
     }
     private var batchLabel: String { workMode ? "Batch Tools" : "BatchPlease" }
     private var statisticsLabel: String { workMode ? "Activity Statistics" : "StatisticsSeven" }
@@ -207,12 +209,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         loginItem = menu.addItem(withTitle: "Launch at login", action: #selector(login), keyEquivalent: "")
         workModeItem = menu.addItem(withTitle: workModeTitle, action: #selector(toggleWorkMode), keyEquivalent: "")
         menu.addItem(withTitle: "About Utilipilled…", action: #selector(about), keyEquivalent: "")
-        menu.addItem(withTitle: "Quit Utilipilled", action: #selector(quit), keyEquivalent: "")
-        for (action, key) in [(#selector(toggleWorkMode), "w"), (#selector(quit), "q")] {
-            let shortcut = menu.addItem(withTitle: "", action: action, keyEquivalent: key)
-            shortcut.isHidden = true
-            shortcut.allowsKeyEquivalentWhenHidden = true
-        }
+        quitItem = menu.addItem(withTitle: quitTitle, action: #selector(quit), keyEquivalent: "q")
+        let modeShortcut = menu.addItem(withTitle: "", action: #selector(toggleWorkMode), keyEquivalent: "w")
+        modeShortcut.isHidden = true
+        modeShortcut.allowsKeyEquivalentWhenHidden = true
         for ownedMenu in [menu, notificationMenu, durations, thresholds, claudeMenu] {
             for entry in ownedMenu.items where entry.action != nil { entry.target = self }
         }
@@ -222,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         keepAwake.onChange = { [weak self] in self?.render() }
         do { try keepAwake.resume() }
         catch {
-            let alert = NSAlert(); alert.messageText = "CaffeinePilled could not resume"
+            let alert = NSAlert(); alert.messageText = "Screenina Cappuccina could not resume"
             alert.informativeText = error.localizedDescription; alert.runModal()
         }
         percentageHider.onChange = { [weak self] in self?.render() }
@@ -351,6 +351,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         updateSwitcherReadout()
         workModeItem.title = workModeTitle
         workModeItem.state = workMode ? .on : .off
+        quitItem.title = quitTitle
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
     }
@@ -417,7 +418,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     @objc private func toggleKeepAwake() {
         do { try keepAwake.setEnabled(!keepAwake.isEnabled) }
         catch {
-            let a = NSAlert(); a.messageText = "CaffeinePilled could not be changed"
+            let a = NSAlert(); a.messageText = "Screenina Cappuccina could not be changed"
             a.informativeText = error.localizedDescription
             a.runModal()
         }

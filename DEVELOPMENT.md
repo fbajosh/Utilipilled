@@ -15,7 +15,7 @@ The app bundle is written to `dist/Utilipilled.app`; build caches stay in `.buil
 
 `Support/MenuBar.xcassets` contains the supplied, modified on/off SVG artwork. The same asset compiler bundles these as vector template images so AppKit can tint them for light and dark menu bars. The status item always opens the menu; only menu commands change pill state.
 
-CaffeinePilled holds a `PreventUserIdleDisplaySleep` IOKit assertion while enabled. This also prevents idle system sleep. The pill saves the selected duration and active session. Timed sessions use both a native assertion timeout and a main-run-loop timer; relaunch retains the deadline. Until-restart sessions are tied to the kernel boot-session UUID. Normal exit releases the assertion, and macOS releases it if the process crashes. It does not write power preferences or simulate input.
+Screenina Cappuccina holds a `PreventUserIdleDisplaySleep` IOKit assertion while enabled. This also prevents idle system sleep. The pill saves the selected duration and active session. Timed sessions use both a native assertion timeout and a main-run-loop timer; relaunch retains the deadline. Until-restart sessions are tied to the kernel boot-session UUID. Normal exit releases the assertion, and macOS releases it if the process crashes. It does not write power preferences or simulate input.
 
 Additional tests that do not change audio:
 
@@ -101,4 +101,4 @@ The lab distinguishes API return values from observed frontmost activation. A re
 
 ## Pill display names
 
-Menu names are NotificationRot (CameraQuiet implementation), CaffeinePilled (KeepAwake), PowerYeeted (PercentageHider), AuraSwitcher (SwitcherHider), ScreenMogged (ScreenRuler), and ClaudeMaxxing (ClaudeTarget). These are presentation names; preference keys, recovery directories, bundle identity, and implementation folders remain stable. App-level types and source organization use Pill/Pills terminology.
+Menu names are NotificationRot (CameraQuiet implementation), Screenina Cappuccina (KeepAwake), PowerYeeted (PercentageHider), AuraSwitcher (SwitcherHider), ScreenMogged (ScreenRuler), and ClaudeMaxxing (ClaudeTarget). These are presentation names; preference keys, recovery directories, bundle identity, and implementation folders remain stable. App-level types and source organization use Pill/Pills terminology.

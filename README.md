@@ -2,15 +2,16 @@
 
 Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. You can also measure the screen, process Finder files in batches, save your clipboard to a file, and show system metrics in the menu bar.
 
-## 2.4.1 preview
+## 2.4.2 preview
 
 This branch includes the [redesigned menu](#use-the-menu) and the new pills below.
 
+- The default menu uses **Screenina Cappuccina**, **Skibidi Clipboard**, and **Ohio**. **Ohio** quits Utilipilled with ⌘Q.
 - Clipboard quick save uses the topmost Finder window, including when Finder is in the background or the window is on another display.
 - ScreenMogged calibration shows width, height, and diagonal in millimeters and inches.
 - Batch Compress shows resolution presets as `1080p` and `2160p`.
 
-The links under Install point to the current public release. To try 2.4.1, build this branch from source.
+The links under Install point to the current public release. To try 2.4.2, build this branch from source.
 
 ## Install
 
@@ -32,18 +33,18 @@ Click the Utilipilled menu-bar icon. The menu lists each pill on its own row, wi
 | Pill, in menu order | Work mode label | Main menu readout | Toggle |
 | --- | --- | --- | --- |
 | [NotificationRot](#notificationrot) | Mute notifications on video | Ready, Active, or Disabled | ⌘N |
-| [CaffeinePilled](#caffeinepilled) | Keep screen awake | Active or Inactive | ⌘C |
+| [Screenina Cappuccina](#screenina-cappuccina) | Keep screen awake | Active or Inactive | ⌘C |
 | [PowerYeeted](#poweryeeted) | Hide battery info | Battery percentage and charging status when enabled | ⌘B |
 | [AuraSwitcher](#auraswitcher-preview) | Organize switcher apps | Number of running apps marked hidden, or Inactive | ⌘S |
-| [SkibidiClipboard](#skibidi-clipboard) | Clipboard length | Character count or file size | |
+| [Skibidi Clipboard](#skibidi-clipboard) | Clipboard length | Character count or file size | |
 | [ClaudeMaxxing](#claudemaxxing) | Claude usage target | Percentage of the weekly window elapsed | |
 | [BatchPlease](#batchplease) | Batch Tools | | |
 | [StatisticsSeven](#statisticsseven) | Activity Statistics | | |
 | [ScreenMogged](#screenmogged) | Screen ruler | | |
 
-Use **Launch at login**, **Normie mode**, **About Utilipilled…**, and **Quit Utilipilled** at the bottom of the menu. Turn on **Normie mode** for plain-language pill names. The toggle then reads **Work mode**, and Utilipilled remembers your choice. The shortcuts in the table work while the menu is open, as do ⌘W for the mode toggle and ⌘Q to quit.
+Use **Launch at login**, **Normie mode**, **About Utilipilled…**, and **Ohio** at the bottom of the menu. Turn on **Normie mode** for plain-language pill names. The toggle then reads **Work mode**, and **Ohio** becomes **Quit Utilipilled**. Utilipilled remembers your choice. The shortcuts in the table work while the menu is open, as do ⌘W for the mode toggle and ⌘Q to quit. The quit row shows ⌘Q in both modes.
 
-The default icon switches to its active artwork when NotificationRot is suppressing alerts, CaffeinePilled or AuraSwitcher is enabled, or PowerYeeted is hiding a battery item. Hover over the icon or the selected StatisticsSeven display for details.
+The default icon switches to its active artwork when NotificationRot is suppressing alerts, Screenina Cappuccina or AuraSwitcher is enabled, or PowerYeeted is hiding a battery item. Hover over the icon or the selected StatisticsSeven display for details.
 
 ### NotificationRot
 
@@ -62,7 +63,7 @@ Finally, you can text people while you're on a meeting without that annoying chi
 
 And sure, you could just set up a focus mode. But when you accidentally miss a notification because of an overaggressive focus mode and blind trust in Apple's "notification prioritization", this repo will still be up and will still love you. And you will love it, because it only mutes the sounds of system notifications when your camera is detected as on. It doesn't block the pop-up, so you can still read the notification quietly, and it's all automatic.
 
-### CaffeinePilled
+### Screenina Cappuccina
 
 Choose **Enable** to prevent idle display and system sleep. Use **Duration** to choose **30 min**, **12 hours**, **Until restart**, or **Indefinitely**. **Disable** ends the session.
 
@@ -109,9 +110,9 @@ Cycle counts reset when you release Command or cancel. Either direction counts, 
 
 ### Skibidi Clipboard
 
-Open the Utilipilled menu to see the character count of copied text. For images and other non-text contents, the row shows a size, such as **52.1 MB**. For copied files, it uses the file size when available.
+Open the Utilipilled menu to see the character count of copied text, such as **152 char.** For images and other non-text contents, the row shows a size, such as **52.1 MB**. For copied files, it uses the file size when available.
 
-Open **SkibidiClipboard** above ClaudeMaxxing. **Quick save to default location** detects the format and saves a timestamped file such as `clipboard_260719140732.txt`. **Quick save to Finder location** saves in Finder’s topmost non-minimized window, including when another app is active or the window is on another display. If there’s no non-minimized Finder window, it saves to the Desktop. Use **Save as…** to change the filename, format, or destination. **Set default location…** changes your preferred folder, and **Open default location** opens it in Finder.
+Open **Skibidi Clipboard** above ClaudeMaxxing. **Quick save to default location** detects the format and saves a timestamped file such as `clipboard_260719140732.txt`. **Quick save to Finder location** saves in Finder’s topmost non-minimized window, including when another app is active or the window is on another display. If there’s no non-minimized Finder window, it saves to the Desktop. Use **Save as…** to change the filename, format, or destination. **Set default location…** changes your preferred folder, and **Open default location** opens it in Finder.
 
 Supported content includes plain text, Markdown, common source code, CSV, TSV, JSON, YAML, XML, HTML, SVG, PNG, RTF, and PDF. An enclosing Markdown fence is removed when saving the contents as source code. The commands preserve the clipboard and use a different name if an automatic save would collide. macOS may ask for clipboard access or Finder Automation permission when you use the relevant command.
 
@@ -155,7 +156,7 @@ Set an optional global shortcut under **Keyboard shortcut…**. ScreenMogged dra
 
 ## If alert sounds don't return
 
-A separate helper attempts to restore alert volume if the app crashes. If alerts remain silent, reopen Utilipilled and choose **Quit Utilipilled**, or adjust **System Settings → Sound → Alert volume** manually.
+A separate helper attempts to restore alert volume if the app crashes. If alerts remain silent, reopen Utilipilled and choose **Ohio** (**Quit Utilipilled** in Work mode), or adjust **System Settings → Sound → Alert volume** manually.
 
 You can also quit the app and retry recovery from Terminal:
 
