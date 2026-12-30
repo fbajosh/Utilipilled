@@ -54,8 +54,8 @@ enum ClaudeTarget {
         schedule.elapsed(at: date) / ClaudeResetSchedule.week * 100
     }
 
-    static func title(at date: Date = Date(), label: String = "ClaudeMaxxing",
+    static func readout(at date: Date = Date(),
                       schedule: ClaudeResetSchedule = .standard) -> String {
-        "\(label): \(Int(percentage(at: date, schedule: schedule).rounded()))%"
+        "\(Int(percentage(at: date, schedule: schedule).rounded()))%"
     }
 }

@@ -1,12 +1,12 @@
 import AppKit
 
 enum SkibidiClipboard {
-    static let label = "Skibidi Clipboard"
+    static let label = "SkibidiClipboard"
 
-    static func title(for pasteboard: NSPasteboard, label: String = SkibidiClipboard.label) -> String {
+    static func readout(for pasteboard: NSPasteboard) -> String {
         let changeCount = pasteboard.changeCount
-        guard let items = pasteboard.pasteboardItems else { return "\(label): unavailable" }
-        guard !items.isEmpty else { return "\(label): 0 characters" }
+        guard let items = pasteboard.pasteboardItems else { return "unavailable" }
+        guard !items.isEmpty else { return "0 characters" }
 
         var allText = true
         var characters = 0
@@ -17,15 +17,15 @@ enum SkibidiClipboard {
                 bytes += Double(text.utf8.count)
             } else {
                 allText = false
-                guard let size = size(of: item) else { return "\(label): unavailable" }
+                guard let size = size(of: item) else { return "unavailable" }
                 bytes += Double(size)
             }
         }
-        guard pasteboard.changeCount == changeCount else { return "\(label): clipboard changed" }
+        guard pasteboard.changeCount == changeCount else { return "clipboard changed" }
         if allText {
-            return "\(label): \(characters) \(characters == 1 ? "character" : "characters")"
+            return "\(characters) \(characters == 1 ? "character" : "characters")"
         }
-        return "\(label): \(formatBytes(bytes))"
+        return "\(formatBytes(bytes))"
     }
 
     private static func size(of item: NSPasteboardItem) -> Int? {

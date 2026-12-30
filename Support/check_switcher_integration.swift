@@ -35,26 +35,27 @@ import AppKit
         precondition(!pill.enabled && !defaults.bool(forKey: "switcherHider.enabled"))
         pill.menuNeedsUpdate(pill.appsMenu)
         let separators = pill.appsMenu.items.indices.filter { pill.appsMenu.items[$0].isSeparatorItem }
-        precondition(separators.count == 3)
-        let separator = separators[0]
-        precondition(pill.appsMenu.items[0].title == "Running")
+        precondition(separators.count == 4)
+        let separator = separators[1]
+        precondition(pill.appsMenu.items[0].title == "Enable" && separators[0] == 1
+                     && pill.appsMenu.items[2].title == "Running")
         precondition(pill.appsMenu.items[separator + 1].title == "Not running")
-        precondition(pill.appsMenu.items[separators[1] + 1].title == "Show hidden apps")
-        let stopped = Array(pill.appsMenu.items[(separator + 2)..<separators[1]])
+        precondition(pill.appsMenu.items[separators[2] + 1].title == "Show hidden apps")
+        let stopped = Array(pill.appsMenu.items[(separator + 2)..<separators[2]])
         precondition(stopped.map(\.title) == ["Alpha", "Zulu"])
         precondition(stopped.allSatisfy { $0.state == .on })
-        let titles = pill.appsMenu.items[1..<separator].map(\.title)
+        let titles = pill.appsMenu.items[3..<separator].map(\.title)
         precondition(titles == titles.sorted { $0.localizedStandardCompare($1) == .orderedAscending })
-        let choices = Array(pill.appsMenu.items[(separators[1] + 2)..<separators[2]])
+        let choices = Array(pill.appsMenu.items[(separators[2] + 2)..<separators[3]])
         precondition(choices.map(\.title) == ["Always", "At end of first cycle", "After start of second cycle", "At end of second cycle", "Never"])
         precondition(choices.filter { $0.state == .on }.map(\.title) == ["Never"])
-        pill.appsMenu.performActionForItem(at: separators[1] + 2)
+        pill.appsMenu.performActionForItem(at: separators[2] + 2)
         precondition(ExclusionStore(defaults: defaults).showAfter == .always)
         precondition(pill.appsMenu.items.filter { $0.state == .on && $0.action == choices[0].action }.map(\.title) == ["Always"])
-        pill.appsMenu.performActionForItem(at: separators[1] + 4)
+        pill.appsMenu.performActionForItem(at: separators[2] + 4)
         precondition(ExclusionStore(defaults: defaults).showAfter == .startOfSecondCycle)
         precondition(pill.appsMenu.items.filter { $0.state == .on && $0.action == choices[1].action }.map(\.title) == ["After start of second cycle"])
-        let delayStart = separators[2] + 2
+        let delayStart = separators[3] + 2
         let delays = pill.appsMenu.items[delayStart...]
         precondition(pill.appsMenu.items[delayStart - 1].title == "Hide apps after")
         precondition(pill.appsMenu.items.allSatisfy { $0.submenu == nil })
@@ -63,18 +64,7 @@ import AppKit
         pill.appsMenu.performActionForItem(at: delayStart + 2)
         precondition(ExclusionStore(defaults: defaults).hideAfter == .thirtySeconds)
         precondition(pill.appsMenu.items[delayStart...].filter { $0.state == .on }.map(\.title) == ["30 seconds"])
-        precondition(pill.hideAppsMenuTitle(maximumWidth: 1000) == "Hide apps: 0")
-        let names = ["Spotify", "Messages", "A very long third application name"]
-        let allNames = "Hide apps: Spotify, Messages, A very long third application name"
-        let twoNames = "Hide apps: Spotify, Messages & 1 more"
-        let oneName = "Hide apps: Spotify & 2 more"
-        func titleWidth(_ title: String) -> CGFloat {
-            (title as NSString).size(withAttributes: [.font: NSFont.menuFont(ofSize: 0)]).width
-        }
-        precondition(SwitcherHiderPill.hideAppsMenuTitle(names: names, maximumWidth: titleWidth(allNames)) == allNames)
-        precondition(SwitcherHiderPill.hideAppsMenuTitle(names: names, maximumWidth: titleWidth(twoNames)) == twoNames)
-        precondition(SwitcherHiderPill.hideAppsMenuTitle(names: names, maximumWidth: titleWidth(twoNames) - 1) == oneName)
-        precondition(SwitcherHiderPill.hideAppsMenuTitle(names: names, maximumWidth: titleWidth(oneName) - 1) == "Hide apps: 3")
+        precondition(pill.hiddenRunningAppCount == 0)
         pill.appsMenu.performActionForItem(at: separator + 2)
         pill.menuNeedsUpdate(pill.appsMenu)
         precondition(!pill.appsMenu.items.contains { $0.title == "Alpha" })
@@ -131,7 +121,7 @@ import AppKit
         revealStore.showAfter = .endOfFirstCycle
         let summaryPill = SwitcherHiderPill(defaults: defaults)
         summaryPill.start()
-        precondition(summaryPill.hideAppsMenuTitle(maximumWidth: 10000) == "Hide apps: " + hiddenRecord.displayName)
+        precondition(summaryPill.hiddenRunningAppCount == 1)
         let revealController = SwitcherController(registry: registry, exclusions: revealStore)
         revealController.refresh()
         let visible = registry.ordered(excluding: revealStore.identifiers)

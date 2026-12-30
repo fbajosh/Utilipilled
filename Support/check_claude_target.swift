@@ -8,20 +8,20 @@ enum ClaudeTargetChecks {
         // Monday 22:17 at fixed UTC-5, including during US daylight saving time.
         for timestamp in ["2026-11-17T03:17:00Z", "2026-07-21T03:17:00Z"] {
             let instant = date(timestamp)
-            precondition(ClaudeTarget.title(at: instant) == "ClaudeMaxxing: 78%")
+            precondition(ClaudeTarget.readout(at: instant) == "78%")
             precondition(abs(ClaudeTarget.percentage(at: instant) - 78.15) < 0.01)
         }
         let reset = date("2026-11-18T16:00:00Z")
         precondition(ClaudeTarget.percentage(at: reset) == 0)
-        precondition(ClaudeTarget.title(at: reset.addingTimeInterval(-1)) == "ClaudeMaxxing: 100%")
-        precondition(ClaudeTarget.title(at: reset.addingTimeInterval(302_400)) == "ClaudeMaxxing: 50%")
+        precondition(ClaudeTarget.readout(at: reset.addingTimeInterval(-1)) == "100%")
+        precondition(ClaudeTarget.readout(at: reset.addingTimeInterval(302_400)) == "50%")
         precondition(ClaudeTarget.percentage(at: reset.addingTimeInterval(604_800)) == 0)
-        precondition(ClaudeTarget.title(at: date("1970-01-06T03:17:00Z")) == "ClaudeMaxxing: 78%")
+        precondition(ClaudeTarget.readout(at: date("1970-01-06T03:17:00Z")) == "78%")
         let original = NSTimeZone.default
         defer { NSTimeZone.default = original }
         for zone in ["America/New_York", "America/Los_Angeles", "Europe/London", "Asia/Tokyo"] {
             NSTimeZone.default = TimeZone(identifier: zone)!
-            precondition(ClaudeTarget.title(at: date("2026-07-21T03:17:00Z")) == "ClaudeMaxxing: 78%")
+            precondition(ClaudeTarget.readout(at: date("2026-07-21T03:17:00Z")) == "78%")
             precondition(ClaudeTarget.percentage(at: reset) == 0)
         }
         let est = TimeZone(identifier: "America/New_York")!
@@ -30,7 +30,7 @@ enum ClaudeTargetChecks {
         precondition(sunday.nextReset(after: date("2026-01-05T00:00:00Z")) == date("2026-01-11T16:30:00Z"))
         let summerReset = date("2026-07-12T16:30:00Z")
         precondition(sunday.nextReset(after: date("2026-07-11T00:00:00Z")) == summerReset)
-        precondition(ClaudeTarget.title(at: summerReset, schedule: sunday) == "ClaudeMaxxing: 0%")
+        precondition(ClaudeTarget.readout(at: summerReset, schedule: sunday) == "0%")
         var localCalendar = Calendar(identifier: .gregorian)
         localCalendar.timeZone = est
         precondition(localCalendar.component(.hour, from: summerReset) == 12)

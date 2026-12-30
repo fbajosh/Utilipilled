@@ -88,11 +88,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var workModeItem: NSMenuItem!
     private var workMode = UserDefaults.standard.bool(forKey: "workMode")
     private var workModeTitle: String { workMode ? "Work mode" : "Normie mode" }
-    private var pillHeadings: [NSMenuItem] = []
+    private var controlItems: [NSMenuItem] = []
+    private let pillReadouts = PillMenuReadouts()
     private var pillNames: [String] {
         workMode
-            ? ["Mute notifications on video", "Keep screen awake", "Hide battery info", "Organize switcher apps", "Other tools"]
-            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "AuraSwitcher", "The fishbowl"]
+            ? ["Mute notifications on video", "Keep screen awake", "Hide battery info", "Organize switcher apps"]
+            : ["NotificationRot", "CaffeinePilled", "PowerYeeted", "AuraSwitcher"]
     }
     private var batchLabel: String { workMode ? "Batch Tools" : "BatchPlease" }
     private var statisticsLabel: String { workMode ? "Activity Statistics" : "StatisticsSeven" }
@@ -100,16 +101,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var claudeLabel: String { workMode ? "Claude usage target" : "ClaudeMaxxing" }
     private var clipboardLabel: String { workMode ? "Clipboard length" : SkibidiClipboard.label }
     private var titleItem: NSMenuItem!
-    private var durationItem: NSMenuItem!
     private var percentageItem: NSMenuItem!
-    private var percentageShortcutItem: NSMenuItem!
-    private var thresholdItem: NSMenuItem!
     private var chargeSeparator: NSMenuItem!
     private var chargeToFullItem: NSMenuItem!
     private var chargeRequestPending = false
     private var percentageErrorItem: NSMenuItem!
-    private var switcherItem: NSMenuItem!
-    private var switcherAppsItem: NSMenuItem!
     private var batchItem: NSMenuItem!
     private var statisticsItem: NSMenuItem!
     private var rulerItem: NSMenuItem!
@@ -117,6 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var claudeTargetTimer: Timer?
     private let clipboardSaver = ClipboardSaveMenu()
     private var clipboardItem: NSMenuItem!
+    private var clipboardReadout: String?
     private let clipboardQueue = DispatchQueue(label: "Utilipilled.clipboard", qos: .userInitiated)
     private var clipboardRead: DispatchWorkItem?
     private var clipboardRequestID: UUID?
@@ -135,92 +132,90 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         item.isVisible = true
         let menu = NSMenu()
         menuBarDisplay = MenuBarDisplayController(item: item)
-        @discardableResult
-        func heading(_ title: String, primary: Bool = false) -> NSMenuItem {
+        func pill(_ title: String, submenu: NSMenu) -> NSMenuItem {
             let entry = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
-            setHeading(entry, title: title, primary: primary)
+            entry.submenu = submenu
             return entry
         }
-        // These key equivalents belong to the status item's menu, not the
-        // application's main menu or a global keyboard handler.
-        heading("Utilipilled", primary: true)
+
+        let heading = menu.addItem(withTitle: "Utilipilled", action: nil, keyEquivalent: "")
+        heading.attributedTitle = NSAttributedString(string: heading.title, attributes: [
+            .font: NSFont.boldSystemFont(ofSize: 14), .foregroundColor: NSColor.labelColor
+        ])
         menu.addItem(.separator())
-        pillHeadings.append(heading(pillNames[0]))
-        toggleItem = menu.addItem(withTitle: "Enable", action: #selector(toggle), keyEquivalent: "n")
-        menu.addItem(withTitle: "Restore sounds for this session", action: #selector(restore), keyEquivalent: "")
-        titleItem = menu.addItem(withTitle: status.title, action: nil, keyEquivalent: "")
-        menu.addItem(withTitle: "Scope: all system alerts…", action: #selector(soundSettings), keyEquivalent: "")
-        menu.addItem(.separator())
-        pillHeadings.append(heading(pillNames[1]))
-        awakeItem = menu.addItem(withTitle: "Enable", action: #selector(toggleKeepAwake), keyEquivalent: "c")
-        durationItem = menu.addItem(withTitle: "Duration", action: nil, keyEquivalent: "")
+
+        let notificationMenu = NSMenu()
+        toggleItem = notificationMenu.addItem(withTitle: "Enable", action: #selector(toggle), keyEquivalent: "n")
+        notificationMenu.addItem(.separator())
+        notificationMenu.addItem(withTitle: "Restore sounds for this session", action: #selector(restore), keyEquivalent: "")
+        titleItem = notificationMenu.addItem(withTitle: status.title, action: nil, keyEquivalent: "")
+        notificationMenu.addItem(withTitle: "Scope: all system alerts…", action: #selector(soundSettings), keyEquivalent: "")
+
         let durations = NSMenu()
+        awakeItem = durations.addItem(withTitle: "Enable", action: #selector(toggleKeepAwake), keyEquivalent: "c")
+        durations.addItem(.separator())
+        addSection("Duration", to: durations)
         for (index, duration) in KeepAwakePill.Duration.allCases.enumerated() {
             let entry = durations.addItem(withTitle: duration.rawValue, action: #selector(selectDuration(_:)), keyEquivalent: "")
-            entry.tag = index; entry.target = self
+            entry.tag = index
         }
-        durationItem.submenu = durations
-        menu.addItem(.separator())
-        pillHeadings.append(heading(pillNames[2]))
-        percentageItem = menu.addItem(withTitle: "Enable", action: #selector(togglePercentageHider),
-                                      keyEquivalent: BatteryMenuRow.keyEquivalent)
-        percentageShortcutItem = menu.addItem(withTitle: "Toggle battery display",
-                                              action: #selector(togglePercentageHider), keyEquivalent: "")
-        percentageShortcutItem.isHidden = true
-        percentageShortcutItem.allowsKeyEquivalentWhenHidden = true
-        thresholdItem = menu.addItem(withTitle: "Threshold", action: nil, keyEquivalent: "")
+
         let thresholds = NSMenu()
+        percentageItem = thresholds.addItem(withTitle: "Enable", action: #selector(togglePercentageHider), keyEquivalent: "b")
+        thresholds.addItem(.separator())
+        addSection("Threshold", to: thresholds)
         for value in PercentageHiderPolicy.thresholds {
             let entry = thresholds.addItem(withTitle: "\(value)%", action: #selector(selectPercentageThreshold(_:)), keyEquivalent: "")
-            entry.tag = value; entry.target = self
+            entry.tag = value
         }
         thresholds.addItem(.separator())
+        addSection("State", to: thresholds)
         for (index, mode) in PercentageHiderPill.Mode.allCases.enumerated() {
             let entry = thresholds.addItem(withTitle: mode.rawValue, action: #selector(selectPercentageMode(_:)), keyEquivalent: "")
-            entry.tag = index; entry.target = self
+            entry.tag = index
         }
         thresholds.addItem(.separator())
+        addSection("Display", to: thresholds)
         for (index, target) in PercentageHiderPill.Target.allCases.enumerated() {
             let entry = thresholds.addItem(withTitle: target.rawValue, action: #selector(selectPercentageTarget(_:)), keyEquivalent: "")
-            entry.tag = index; entry.target = self
+            entry.tag = index
         }
         chargeSeparator = .separator()
         thresholds.addItem(chargeSeparator)
         chargeToFullItem = thresholds.addItem(withTitle: "Charge to Full Now",
                                                action: #selector(chargeToFullNow), keyEquivalent: "")
-        chargeToFullItem.target = self
         chargeSeparator.isHidden = true
         chargeToFullItem.isHidden = true
-        thresholds.delegate = self
-        thresholdItem.submenu = thresholds
-        percentageErrorItem = menu.addItem(withTitle: "", action: nil, keyEquivalent: "")
+        percentageErrorItem = thresholds.addItem(withTitle: "", action: nil, keyEquivalent: "")
         percentageErrorItem.isHidden = true
-        menu.addItem(.separator())
-        pillHeadings.append(heading(pillNames[3]))
-        switcherItem = menu.addItem(withTitle: "Enable", action: #selector(toggleSwitcherHider), keyEquivalent: "s")
-        switcherAppsItem = menu.addItem(withTitle: "Hide apps: 0", action: nil, keyEquivalent: "")
-        switcherAppsItem.submenu = switcherHider.appsMenu
-        menu.addItem(.separator())
-        pillHeadings.append(heading(pillNames[4]))
-        batchItem = menu.addItem(withTitle: batchLabel, action: nil, keyEquivalent: "")
-        batchItem.submenu = batchPlease.menu
-        statisticsItem = menu.addItem(withTitle: statisticsLabel, action: nil, keyEquivalent: "")
-        statisticsItem.submenu = menuBarDisplay.menu
-        clipboardItem = menu.addItem(withTitle: clipboardLabel, action: nil, keyEquivalent: "")
-        clipboardItem.submenu = clipboardSaver.menu
-        rulerItem = menu.addItem(withTitle: rulerLabel, action: nil, keyEquivalent: "")
-        rulerItem.submenu = screenRuler.menu
-        claudeTargetItem = menu.addItem(withTitle: ClaudeTarget.title(label: claudeLabel, schedule: ClaudeResetSchedule.load()), action: nil, keyEquivalent: "")
+        thresholds.delegate = self
+
+        controlItems = [
+            pill(pillNames[0], submenu: notificationMenu),
+            pill(pillNames[1], submenu: durations),
+            pill(pillNames[2], submenu: thresholds),
+            pill(pillNames[3], submenu: switcherHider.appsMenu)
+        ]
+        clipboardItem = pill(clipboardLabel, submenu: clipboardSaver.menu)
         let claudeMenu = NSMenu()
-        claudeMenu.addItem(withTitle: "Set reset schedule…", action: #selector(editClaudeReset), keyEquivalent: "").target = self
-        claudeTargetItem.submenu = claudeMenu
+        claudeMenu.addItem(withTitle: "Set reset schedule…", action: #selector(editClaudeReset), keyEquivalent: "")
+        claudeTargetItem = pill(claudeLabel, submenu: claudeMenu)
+        batchItem = pill(batchLabel, submenu: batchPlease.menu)
+        statisticsItem = pill(statisticsLabel, submenu: menuBarDisplay.menu)
+        rulerItem = pill(rulerLabel, submenu: screenRuler.menu)
         menu.addItem(.separator())
-        heading("Utilipilled")
         loginItem = menu.addItem(withTitle: "Launch at login", action: #selector(login), keyEquivalent: "")
-        workModeItem = menu.addItem(withTitle: workModeTitle, action: #selector(toggleWorkMode), keyEquivalent: "w")
+        workModeItem = menu.addItem(withTitle: workModeTitle, action: #selector(toggleWorkMode), keyEquivalent: "")
         menu.addItem(withTitle: "About Utilipilled…", action: #selector(about), keyEquivalent: "")
-        menu.addItem(withTitle: "Quit Utilipilled", action: #selector(quit), keyEquivalent: "q")
-        for entry in menu.items where entry.action != nil { entry.target = self }
+        menu.addItem(withTitle: "Quit Utilipilled", action: #selector(quit), keyEquivalent: "")
+        for (action, key) in [(#selector(toggleWorkMode), "w"), (#selector(quit), "q")] {
+            let shortcut = menu.addItem(withTitle: "", action: action, keyEquivalent: key)
+            shortcut.isHidden = true
+            shortcut.allowsKeyEquivalentWhenHidden = true
+        }
+        for ownedMenu in [menu, notificationMenu, durations, thresholds, claudeMenu] {
+            for entry in ownedMenu.items where entry.action != nil { entry.target = self }
+        }
         menu.delegate = self
         item.menu = menu
         engine.onStatus = { [weak self] status in self?.status = status; self?.render() }
@@ -255,7 +250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }
     }
     func menuNeedsUpdate(_ menu: NSMenu) {
-        if menu === thresholdItem.submenu {
+        if menu === percentageItem.menu {
             let available: Bool
             if !chargeRequestPending, let battery = PercentageHiderPill.battery(),
                battery.onExternalPower, battery.level < 100 {
@@ -267,11 +262,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             chargeSeparator.isHidden = !available
             return
         }
+        guard menu === item.menu else { return }
         percentageHider.refreshBatteryStatus()
-        updatePercentageItem()
+        updateBatteryReadout()
         switcherHider.checkAvailability()
-        updateHiddenAppsTitle()
-        claudeTargetItem.title = ClaudeTarget.title(label: claudeLabel, schedule: ClaudeResetSchedule.load())
+        updateSwitcherReadout()
+        updateClaudeReadout()
     }
     func menuWillOpen(_ menu: NSMenu) {
         guard menu === item.menu else { return }
@@ -280,7 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         claudeTargetTimer?.invalidate()
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
             guard let self else { return }
-            self.claudeTargetItem.title = ClaudeTarget.title(label: self.claudeLabel, schedule: ClaudeResetSchedule.load())
+            self.updateClaudeReadout()
         }
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
@@ -291,21 +287,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             guard let self, let schedule = ClaudeResetDialog.show(schedule: ClaudeResetSchedule.load(),
                                                                  title: self.claudeLabel + " reset") else { return }
             schedule.save()
-            self.claudeTargetItem.title = ClaudeTarget.title(label: self.claudeLabel, schedule: schedule)
+            self.updateClaudeReadout()
         }
     }
 
     private func refreshClipboardReadout() {
         clipboardRead?.cancel()
-        let label = clipboardLabel
-        clipboardItem.title = label + ": checking…"
+        clipboardReadout = "Checking…"
+        setReadout(clipboardReadout, on: clipboardItem, title: clipboardLabel)
         let requestID = UUID()
         clipboardRequestID = requestID
         let read = DispatchWorkItem { [weak self] in
-            let title = SkibidiClipboard.title(for: .general, label: label)
+            let readout = SkibidiClipboard.readout(for: .general)
             RunLoop.main.perform(inModes: [.common, .eventTracking]) { [weak self] in
                 guard let self, self.clipboardRequestID == requestID else { return }
-                self.clipboardItem.title = title
+                self.clipboardReadout = readout
+                self.setReadout(readout, on: self.clipboardItem, title: self.clipboardLabel)
             }
             CFRunLoopWakeUp(CFRunLoopGetMain())
         }
@@ -334,13 +331,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         titleItem.title = "Status: " + menuContinuation(status.title)
         awakeItem.title = keepAwake.isEnabled ? "Disable" : "Enable"
         toggleItem.title = enabled ? "Disable" : "Enable"
-        durationItem.title = "Duration: " + menuContinuation(keepAwake.duration.rawValue)
-        for entry in durationItem.submenu?.items ?? [] {
+        setReadout(enabled ? (status.cameraActive ? "Active" : "Ready") : "Disabled", on: controlItems[0], title: names[0])
+        setReadout(keepAwake.isEnabled ? "Active" : "Inactive", on: controlItems[1], title: names[1])
+        for entry in awakeItem.menu?.items ?? [] where entry.action == #selector(selectDuration(_:)) {
             entry.state = entry.title == keepAwake.duration.rawValue ? .on : .off
         }
-        updatePercentageItem()
-        thresholdItem.title = "Threshold: \(percentageHider.threshold)%"
-        for entry in thresholdItem.submenu?.items ?? [] {
+        percentageItem.title = percentageHider.enabled ? "Disable" : "Enable"
+        updateBatteryReadout()
+        for entry in percentageItem.menu?.items ?? [] {
             if entry.action == #selector(selectPercentageThreshold(_:)) {
                 entry.state = entry.tag == percentageHider.threshold ? .on : .off
             } else if entry.action == #selector(selectPercentageMode(_:)) {
@@ -351,80 +349,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }
         percentageErrorItem.title = percentageHider.errorMessage ?? ""
         percentageErrorItem.isHidden = percentageHider.errorMessage == nil
-        switcherItem.title = switcherHider.enabled ? "Disable" : "Enable"
-        updateHiddenAppsTitle()
-        switcherItem.toolTip = switcherHider.errorMessage ?? "Development preview; native parity validation is pending."
+        updateSwitcherReadout()
         workModeItem.title = workModeTitle
         workModeItem.state = workMode ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        item.menu?.update()
+
     }
-    private func setHeading(_ entry: NSMenuItem, title: String, primary: Bool = false) {
-        entry.title = title
-        entry.attributedTitle = NSAttributedString(string: title, attributes: [
-            .font: NSFont.boldSystemFont(ofSize: primary ? 14 : 12),
-            .foregroundColor: primary ? NSColor.labelColor : NSColor.secondaryLabelColor
-        ])
+    private func addSection(_ title: String, to menu: NSMenu) {
+        if #available(macOS 14.0, *) {
+            menu.addItem(.sectionHeader(title: title))
+        } else {
+            menu.addItem(withTitle: title, action: nil, keyEquivalent: "").isEnabled = false
+        }
     }
 
     @objc private func toggleWorkMode() {
         workMode.toggle()
         UserDefaults.standard.set(workMode, forKey: "workMode")
-        for (entry, title) in zip(pillHeadings, pillNames) { setHeading(entry, title: title) }
         batchItem.title = batchLabel
         statisticsItem.title = statisticsLabel
         rulerItem.title = rulerLabel
-        clipboardRead?.cancel()
-        clipboardRequestID = nil
-        clipboardItem.title = clipboardLabel
+        setReadout(clipboardReadout, on: clipboardItem, title: clipboardLabel)
+        updateClaudeReadout()
         render()
     }
 
-    private func updatePercentageItem() {
-        let enabled = percentageHider.enabled
-        percentageItem.title = enabled ? "Disable" : "Enable"
-        let battery = enabled ? percentageHider.batteryStatus : nil
-        if #available(macOS 14.0, *) {
-            percentageItem.badge = battery.map { battery in
-                let percentage = "\(Int(battery.level.rounded()))%"
-                let status = battery.charging ? " ⚡\u{FE0E}" : (battery.onExternalPower ? " AC" : "")
-                return NSMenuItemBadge(string: percentage + status)
-            }
-            percentageItem.toolTip = battery.map { battery in
-                let status = battery.charging ? ", charging" : (battery.onExternalPower ? ", plugged in" : "")
-                return "Battery: \(Int(battery.level.rounded()))%" + status
-            }
-            return
-        }
-
-        guard let battery else {
-            percentageShortcutItem.keyEquivalent = ""
-            percentageItem.keyEquivalent = BatteryMenuRow.keyEquivalent
-            percentageItem.view = nil
-            return
-        }
-
-        // Let AppKit dispatch the shortcut through a standard item while
-        // the visible item uses a custom view for the battery readout.
-        percentageItem.keyEquivalent = ""
-        percentageShortcutItem.keyEquivalent = BatteryMenuRow.keyEquivalent
-        let row = percentageItem.view as? BatteryMenuRow ?? BatteryMenuRow()
-        row.update(percentage: "\(Int(battery.level.rounded()))%",
-                   charging: battery.charging, onExternalPower: battery.onExternalPower)
-        if percentageItem.view !== row { percentageItem.view = row }
+    private func setReadout(_ readout: String?, on entry: NSMenuItem, title: String) {
+        pillReadouts.update(readout, title: title, for: entry)
     }
+
+    private func updateClaudeReadout() {
+        let progress = ClaudeTarget.readout(schedule: ClaudeResetSchedule.load())
+        setReadout(progress, on: claudeTargetItem, title: claudeLabel)
+    }
+
+    private func updateBatteryReadout() {
+        let battery = percentageHider.enabled ? percentageHider.batteryStatus : nil
+        let readout = battery.map { battery in
+            let percentage = "\(Int(battery.level.rounded()))%"
+            let status = battery.charging ? " ⚡\u{FE0E}" : (battery.onExternalPower ? " AC" : "")
+            return percentage + status
+        }
+        let entry = controlItems[2]
+        setReadout(readout, on: entry, title: pillNames[2])
+        entry.toolTip = battery.map { battery in
+            let status = battery.charging ? ", charging" : (battery.onExternalPower ? ", plugged in" : "")
+            return "Battery: \(Int(battery.level.rounded()))%" + status
+        }
+    }
+
+    private func updateSwitcherReadout() {
+        let entry = controlItems[3]
+        let readout = switcherHider.enabled ? "\(switcherHider.hiddenRunningAppCount) hidden" : "Inactive"
+        setReadout(readout, on: entry, title: pillNames[3])
+        entry.toolTip = switcherHider.errorMessage
+    }
+
     private func menuContinuation(_ text: String) -> String {
         text.prefix(1).lowercased() + text.dropFirst()
-    }
-    private func updateHiddenAppsTitle() {
-        guard let menu = item?.menu, let switcherAppsItem else { return }
-        // Fit within the menu's existing text width rather than letting a list
-        // of app names stretch the whole menu. Reserve the usual check/arrow area.
-        let font = NSFont.menuFont(ofSize: 0)
-        let otherWidths = menu.items.filter { $0 !== switcherAppsItem && !$0.isHidden }.map {
-            ($0.title as NSString).size(withAttributes: [.font: font]).width
-        }
-        switcherAppsItem.title = switcherHider.hideAppsMenuTitle(maximumWidth: max(210, otherWidths.max() ?? 0))
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         item.isVisible = true
@@ -460,14 +442,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         catch {
             let alert = NSAlert(); alert.messageText = "Duration could not be changed"
             alert.informativeText = error.localizedDescription; alert.runModal()
-        }
-        render()
-    }
-    @objc private func toggleSwitcherHider() {
-        switcherHider.setEnabled(!switcherHider.enabled)
-        if let message = switcherHider.errorMessage {
-            let alert = NSAlert(); alert.messageText = "AuraSwitcher could not be enabled"
-            alert.informativeText = message; alert.runModal()
         }
         render()
     }

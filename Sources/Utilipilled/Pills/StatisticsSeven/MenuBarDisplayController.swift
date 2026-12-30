@@ -15,6 +15,7 @@ final class MenuBarDisplayController: NSObject, NSMenuDelegate {
     private let cycleMenu = NSMenu(title: "Cycle")
     private let weatherMenu = NSMenu(title: "Weather")
     private weak var item: NSStatusItem?
+    private let statusTooltip: StatusItemTooltip?
     private let preferences: DisplayPreferences
     private let sampler = MetricSampler()
     private let weather: WeatherMetrics
@@ -40,6 +41,7 @@ final class MenuBarDisplayController: NSObject, NSMenuDelegate {
 
     init(item: NSStatusItem, defaults: UserDefaults = .standard) {
         self.item = item
+        statusTooltip = item.button.map { StatusItemTooltip(button: $0) }
         preferences = DisplayPreferences(defaults: defaults)
         weather = WeatherMetrics(defaults: defaults)
         super.init()
@@ -58,9 +60,9 @@ final class MenuBarDisplayController: NSObject, NSMenuDelegate {
                 weatherItem = parent
             }
             let title = mode == .weather ? "Show weather" : mode.rawValue
-            let entry = addSticky(to: destination, title: title, action: #selector(selectDisplay(_:)), represented: mode) { [weak self] in
-                self?.select(mode)
-            }
+            let entry = destination.addItem(withTitle: title, action: #selector(selectDisplay(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = mode
             displayItems[mode] = entry
         }
         cycleItem = menu.addItem(withTitle: "Cycle", action: nil, keyEquivalent: "")
@@ -315,7 +317,7 @@ final class MenuBarDisplayController: NSObject, NSMenuDelegate {
         let mode = currentDisplay
         if mode == .original {
             button.image = originalImage
-            button.toolTip = originalDescription
+            statusTooltip?.text = originalDescription
             button.setAccessibilityLabel(originalDescription)
             return
         }
@@ -333,7 +335,7 @@ final class MenuBarDisplayController: NSObject, NSMenuDelegate {
         }
         if let detail = reading.detail { description += " · " + detail }
         button.image = Self.image(reading)
-        button.toolTip = description
+        statusTooltip?.text = description
         button.setAccessibilityLabel(description)
     }
 
