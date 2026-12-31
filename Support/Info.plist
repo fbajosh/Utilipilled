@@ -17,13 +17,19 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.1.1</string>
+	<string>2.5.0</string>
 	<key>CFBundleVersion</key>
-	<string>18</string>
+	<string>55</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Utilipilled reads selected items for BatchPlease and the current folder for clipboard Quick save to Finder location.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>StatisticsSeven uses your approximate location for the optional Weather and Air Quality displays.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>StatisticsSeven uses your approximate location for the optional Weather and Air Quality displays.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

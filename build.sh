@@ -71,7 +71,7 @@ if [[ -n "$preview_source" && -s "$local_identity_file" && -z "${JOSHTOOLS_SIGNI
 elif [[ "$signing_identity" == "-" ]]; then
   codesign --force --sign - "$staged_app"
 else
-  codesign --force --options runtime --timestamp --sign "$signing_identity" "$staged_app"
+  codesign --force --options runtime --entitlements Support/AppleEvents.entitlements --timestamp --sign "$signing_identity" "$staged_app"
 fi
 codesign --verify --strict "$staged_app"
 # Atomic directory exchange keeps the last successful app intact if staging/signing fails.

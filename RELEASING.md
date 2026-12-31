@@ -46,7 +46,7 @@ The cask's `uninstall quit:` requests the app's standard quit path during remova
 
 To keep a stable identity across local preview builds, create a self-signed Code Signing certificate in your login Keychain. Put its SHA-1 certificate fingerprint on one line in `.build/utilipilled-local-signing-identity`, then use `./build.sh --preview`. Keep using the same Keychain identity. The file holds the public fingerprint and is ignored by Git. The private key stays in Keychain.
 
-After switching from ad hoc signing, grant the new identity Accessibility access once if you use SwitcherMogged. Test a second signed preview update to confirm the approval carries forward on your Mac. The local identity is used only in preview mode. Public release signing continues to follow the workflow above.
+After switching from ad hoc signing, grant the new identity Accessibility access once if you use SwitcherRizz. Test a second signed preview update to confirm the approval carries forward on your Mac. The local identity is used only in preview mode. Public release signing continues to follow the workflow above.
 
 ## Optional Developer ID signing and notarization
 

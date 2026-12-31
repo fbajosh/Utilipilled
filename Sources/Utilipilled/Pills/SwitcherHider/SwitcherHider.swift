@@ -3,6 +3,7 @@ import ApplicationServices
 
 final class SwitcherHiderPill: NSObject, NSMenuDelegate {
     let appsMenu = NSMenu()
+    private let toggleItem = NSMenuItem(title: "Enable", action: #selector(toggleFromMenu), keyEquivalent: "s")
     private let defaults: UserDefaults
     private let registry = ApplicationRegistry()
     private let exclusions: ExclusionStore
@@ -28,6 +29,8 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
         controller = SwitcherController(registry: registry, exclusions: exclusions)
         super.init()
         appsMenu.delegate = self
+        toggleItem.target = self
+        appsMenu.addItem(toggleItem)
         registry.onChange = { [weak self] in
             guard let self else { return }
             self.exclusions.refresh(self.registry.applications.values.map(\.record))
@@ -44,7 +47,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
         keyboard.overview = { [weak self] in self?.controller.overview() }
         keyboard.hideSelected = { [weak self] in self?.controller.hideSelected() }
         keyboard.point = { [weak self] in self?.controller.point($0, click: $1) ?? false }
-        keyboard.onFailure = { [weak self] in self?.failed("Keyboard interception stopped. The native switcher is available; enable SwitcherMogged again to retry.") }
+        keyboard.onFailure = { [weak self] in self?.failed("Keyboard interception stopped. The native switcher is available; enable SwitcherRizz again to retry.") }
     }
 
     func start() {
@@ -74,7 +77,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
             errorMessage = nil; suspend(); return
         }
         guard availability.supported() else {
-            failed("SwitcherMogged's development preview currently supports macOS 26 and 27 on Apple silicon. macOS's native switcher remains available.")
+            failed("SwitcherRizz's development preview currently supports macOS 26 and 27 on Apple silicon. macOS's native switcher remains available.")
             return
         }
         // Only an explicit Enable action is allowed to prompt. Launch/wake never prompt.
@@ -88,13 +91,13 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
     }
 
     func suspend() {
-        keyboard.stop(); controller.cancel(); enabled = false; onChange?()
+        keyboard.stop(); controller.cancel(); enabled = false; toggleItem.title = "Enable"; onChange?()
     }
 
     private func resume() {
         guard defaults.bool(forKey: "switcherHider.enabled") else { return }
         guard availability.supported(), availability.nativeInterfacesAvailable(), availability.trusted() else {
-            failed("SwitcherMogged is unavailable on this configuration or needs Accessibility access. The native switcher remains available.")
+            failed("SwitcherRizz is unavailable on this configuration or needs Accessibility access. The native switcher remains available.")
             return
         }
         registry.refresh(initialOrder: registry.nativeOrderAvailable ? nil : NativeSwitcherServices.shared.initialApplicationOrder())
@@ -106,7 +109,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
             failed("macOS could not create the keyboard interceptor. Check Accessibility access and enable again. The native switcher remains available.")
             return
         }
-        enabled = true; errorMessage = nil; onChange?()
+        enabled = true; errorMessage = nil; toggleItem.title = "Disable"; onChange?()
     }
 
     private func failed(_ message: String) {
@@ -116,7 +119,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
 
     func checkAvailability() {
         if enabled && (!availability.trusted() || !keyboard.isRunning) {
-            failed("SwitcherMogged lost keyboard access. The native switcher is available; check Accessibility access and enable again.")
+            failed("SwitcherRizz lost keyboard access. The native switcher is available; check Accessibility access and enable again.")
         }
     }
 
@@ -124,7 +127,8 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
     func menuDidClose(_ menu: NSMenu) { menuIsOpen = false }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
+        for entry in menu.items.dropFirst() { menu.removeItem(entry) }
+        menu.addItem(.separator())
         // Multiple running instances share one exclusion preference/menu entry.
         var running: [String: SwitcherApplication] = [:]
         for application in registry.ordered(excluding: []) {
@@ -193,30 +197,18 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
         onChange?()
     }
 
-    func hideAppsMenuTitle(maximumWidth: CGFloat) -> String {
-        let hiddenIDs = exclusions.identifiers
-        var seen = Set<String>()
-        let names = registry.ordered(excluding: []).compactMap { application -> String? in
-            let record = application.record
-            guard hiddenIDs.contains(record.bundleIdentifier),
-                  seen.insert(record.bundleIdentifier).inserted else { return nil }
-            return record.displayName
-        }
-        return Self.hideAppsMenuTitle(names: names, maximumWidth: maximumWidth)
+    var hiddenRunningAppCount: Int {
+        let runningIDs = Set(registry.applications.values.map { $0.record.bundleIdentifier })
+        return runningIDs.intersection(exclusions.identifiers).count
     }
 
-    static func hideAppsMenuTitle(names: [String], maximumWidth: CGFloat) -> String {
-        let font = NSFont.menuFont(ofSize: 0)
-        for visibleCount in stride(from: names.count, through: 1, by: -1) {
-            let remaining = names.count - visibleCount
-            let visible = names.prefix(visibleCount).joined(separator: ", ")
-            let suffix = remaining == 0 ? "" : " & \(remaining) more"
-            let title = "Hide apps: " + visible + suffix
-            if (title as NSString).size(withAttributes: [.font: font]).width <= maximumWidth {
-                return title
-            }
-        }
-        return "Hide apps: \(names.count)"
+    @objc private func toggleFromMenu() {
+        setEnabled(!enabled)
+        guard let errorMessage else { return }
+        let alert = NSAlert()
+        alert.messageText = "SwitcherRizz could not be enabled"
+        alert.informativeText = errorMessage
+        alert.runModal()
     }
 
     deinit {

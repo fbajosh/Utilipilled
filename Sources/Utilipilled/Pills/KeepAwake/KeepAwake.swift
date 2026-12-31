@@ -83,7 +83,7 @@ final class KeepAwakePill {
         var identifier: IOPMAssertionID = 0
         let result = IOPMAssertionCreateWithDescription(
             kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
-            "Utilipilled CaffeinePilled" as CFString, nil, nil, nil,
+            "Utilipilled Screenina Cappuccina" as CFString, nil, nil, nil,
             end.map { max(0.001, $0.timeIntervalSinceNow) } ?? 0,
             kIOPMAssertionTimeoutActionTurnOff as CFString, &identifier)
         guard result == kIOReturnSuccess else { throw Failure(code: result) }
