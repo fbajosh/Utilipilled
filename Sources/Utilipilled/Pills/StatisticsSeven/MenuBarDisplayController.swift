@@ -7,7 +7,7 @@ final class MenuBarDisplayController: NSObject, NSMenuDelegate {
     ]
     private static let itemPadding: CGFloat = 10
     static let width: CGFloat = {
-        let samples = ["↑ 999 MB/s", "W 999 MB/s", "CPU T 266°", "GPU T 266°", "BAT -999.9W"]
+        let samples = ["↑ 999 MB/s", "W 999 MB/s", "CPU T 266°", "GPU T 266°", "BAT -999.9W", "NO LOCATION"]
         return ceil(samples.map { ($0 as NSString).size(withAttributes: metricTextAttributes).width }.max() ?? 0) + itemPadding
     }()
 
@@ -329,7 +329,8 @@ final class MenuBarDisplayController: NSObject, NSMenuDelegate {
         case .networkSpeed: description = "Negotiated link rate \(reading.first.value), gateway latency \(reading.second.value)"
         case .disk: description = "Disk read \(reading.first.value), write \(reading.second.value)"
         case .device: description = "Battery \(reading.first.value), volume \(reading.second.value)"
-        case .weather: description = "Outside \(reading.first.value), high/low \(reading.second.value)"
+        case .weather:
+            description = reading.first.value.isEmpty ? "Weather" : "Outside \(reading.first.value), high/low \(reading.second.value)"
         case .airQuality: description = "UV current/maximum \(reading.first.value), US AQI \(reading.second.value)"
         default: description = "\(reading.first.label) \(reading.first.value), \(reading.second.label) \(reading.second.value)"
         }

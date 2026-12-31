@@ -91,7 +91,8 @@ struct WeatherResponse: Codable {
         let age = max(0, now.timeIntervalSince(fetched))
         let interval = Double(mode.sampleInterval ?? 900)
         guard age < 4 * interval else {
-            return .reading(mode, detail: "Saved data has expired · Open-Meteo")
+            let detail = "Saved data has expired · Open-Meteo"
+            return mode == .weather ? .weatherStatus("NO DATA", detail: detail) : .reading(mode, detail: detail)
         }
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -283,6 +284,8 @@ final class WeatherMetrics: NSObject, CLLocationManagerDelegate {
     private func publish(_ mode: MenuBarDisplay, failed: Bool = false) {
         if let location = coordinates, let response = cache[mode], response.coordinates == location {
             onReading?(mode, response.reading(mode, unit: unit))
+        } else if mode == .weather && !automatic && manualCoordinates == nil {
+            onReading?(mode, .weatherStatus("NO LOCATION", detail: "Set a weather location"))
         } else {
             let message: String
             if failed { message = "Open-Meteo data unavailable" }
@@ -291,8 +294,12 @@ final class WeatherMetrics: NSObject, CLLocationManagerDelegate {
                 message = "Location access is unavailable. Set a manual location or allow Location Services."
             } else if coordinates == nil { message = "Waiting for location" }
             else { message = "Waiting for Open-Meteo" }
-            onReading?(mode, .reading(mode, detail: message))
+            onReading?(mode, unavailableReading(mode, detail: message))
         }
+    }
+
+    private func unavailableReading(_ mode: MenuBarDisplay, detail: String) -> MetricReading {
+        mode == .weather ? .weatherStatus("NO DATA", detail: detail) : .reading(mode, detail: detail)
     }
 
     private func requestLocation(_ manager: CLLocationManager) {
@@ -335,7 +342,7 @@ final class WeatherMetrics: NSObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         guard self.manager === manager else { return }
         if autoCoordinates == nil {
-            for mode in active { onReading?(mode, .reading(mode, detail: "Location unavailable. Try a manual location.")) }
+            for mode in active { onReading?(mode, unavailableReading(mode, detail: "Location unavailable. Try a manual location.")) }
         }
     }
 

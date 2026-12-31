@@ -96,7 +96,7 @@ import Foundation
         let cold = MetricReading.reading(.weather, 0, -7, 4)
         precondition(cold.second.label.isEmpty && cold.second.value == "4°/-7°")
         let expired = forecast.reading(.weather, unit: .celsius, at: now.addingTimeInterval(3601))
-        precondition(expired.first.value == "—")
+        precondition(expired.first.label == "WEATHER HAS" && expired.second.label == "NO DATA")
         let air = try WeatherResponse.decode(StubWeather.air, mode: .airQuality, coordinates: coordinate, now: now)
         let quality = air.reading(.airQuality, unit: .celsius, at: now)
         precondition(quality.first.value == "4/9" && quality.second.value == "42")
@@ -106,11 +106,20 @@ import Foundation
         let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
         let metrics = WeatherMetrics(defaults: defaults, session: session)
+        var weatherReading: MetricReading?
+        metrics.onReading = { mode, reading in
+            if mode == .weather { weatherReading = reading }
+        }
+        metrics.configure([.weather], unit: .celsius)
+        precondition(weatherReading?.first.label == "WEATHER HAS" && weatherReading?.second.label == "NO LOCATION")
+        precondition(StubWeather.hosts.isEmpty)
+        metrics.configure([], unit: .celsius)
         metrics.setManual(coordinate)
         func wait(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
         wait(0.05)
         precondition(StubWeather.hosts.isEmpty)
         metrics.configure([.weather], unit: .celsius)
+        precondition(weatherReading?.second.label == "NO DATA")
         for _ in 0..<20 where StubWeather.hosts.count < 1 { wait(0.05) }
         metrics.configure([.weather], unit: .fahrenheit)
         metrics.configure([.weather, .airQuality], unit: .fahrenheit)

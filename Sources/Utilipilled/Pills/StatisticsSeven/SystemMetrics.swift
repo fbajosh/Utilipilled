@@ -129,7 +129,13 @@ struct MetricReading {
     let second: Row
     var detail: String? = nil
 
-    static func placeholder(_ mode: MenuBarDisplay) -> Self { reading(mode) }
+    static func placeholder(_ mode: MenuBarDisplay) -> Self {
+        mode == .weather ? weatherStatus("NO DATA") : reading(mode)
+    }
+
+    static func weatherStatus(_ message: String, detail: String? = nil) -> Self {
+        Self(first: Row("WEATHER HAS", ""), second: Row(message, ""), detail: detail)
+    }
 
     static func reading(_ mode: MenuBarDisplay, _ first: Double? = nil, _ second: Double? = nil,
                         _ third: Double? = nil, unit: TemperatureUnit = .celsius, detail: String? = nil) -> Self {

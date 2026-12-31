@@ -2,17 +2,14 @@
 
 Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. You can also measure the screen, process Finder files in batches, save your clipboard to a file, and show system metrics in the menu bar.
 
-## 2.5.0 preview
+## What’s new in 2.5.0
 
-This branch includes the [redesigned menu](#use-the-menu) and the new pills below.
-
-- The default menu uses **Screenina Cappuccina**, **Skibidi Clipboard**, and **Ohio**. The quit row shows ⌘Q in both modes, with badges tucked beside their submenu arrows.
-- **Menu backrooms** lets you choose which pills appear in the main menu. The app switcher pill is now **SwitcherRizz**.
-- Clipboard quick save uses the topmost Finder window, including when Finder is in the background or the window is on another display.
-- ScreenMogged calibration shows width, height, and diagonal in millimeters and inches.
-- Batch Compress shows resolution presets as `1080p` and `2160p`.
-
-The links under Install point to the current public release. To try 2.5.0, build this branch from source.
+- The [redesigned menu](#use-the-menu) gives each pill its own row, with status badges where useful. Use **Menu backrooms** to hide the pills you don’t use.
+- [BatchPlease](#batchplease) renames files, compresses and converts media, and strips metadata.
+- [Skibidi Clipboard](#skibidi-clipboard) detects clipboard formats and saves to a default folder, a location you choose, or the topmost Finder window.
+- [StatisticsSeven](#statisticsseven) displays system metrics in the menu bar and can cycle through your choices. Weather distinguishes a missing location from unavailable data.
+- [ScreenMogged](#screenmogged) measures screen areas and supports per-display calibration with dimensions and diagonal in millimeters and inches.
+- [ClaudeMaxxing](#claudemaxxing) supports a configurable weekly reset schedule.
 
 ## Install
 
@@ -145,7 +142,7 @@ Each readout puts labels on the left and values on the right. Network and disk r
 
 **Signal strength** shows Wi-Fi RSSI and signal-to-noise ratio. **Network speed** shows the negotiated link rate in bits per second and pings the default gateway every five seconds while the display is active.
 
-The **Conditions** section of **Weather** contains Fahrenheit, Celsius, and **Weather location…**. The location picker accepts latitude and longitude or uses Location Services with your permission. The temperature unit applies to both outdoor and hardware temperatures. Weather checks for updates every 15 minutes, and Air Quality every 30 minutes, while their displays are active. [Weather data by Open-Meteo](https://open-meteo.com/en/docs) and [air quality data by Open-Meteo](https://open-meteo.com/en/docs/air-quality-api).
+The **Conditions** section of **Weather** contains Fahrenheit, Celsius, and **Weather location…**. The location picker accepts latitude and longitude or uses Location Services with your permission. With neither option configured, the menu bar reads **WEATHER HAS** over **NO LOCATION**. When the forecast is unavailable and there’s no usable saved reading, it shows **NO DATA** on the second line. Hover over the readout for details. The temperature unit applies to both outdoor and hardware temperatures. Weather checks for updates every 15 minutes, and Air Quality every 30 minutes, while their displays are active. [Weather data by Open-Meteo](https://open-meteo.com/en/docs) and [air quality data by Open-Meteo](https://open-meteo.com/en/docs/air-quality-api).
 
 The read-only hardware reporting paths use the SMC key references and GPU residency channel documented by [macos-smc](https://github.com/sebhildebrandt/macos-smc/blob/main/docs/smc-keys.md).
 
