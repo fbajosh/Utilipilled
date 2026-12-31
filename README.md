@@ -2,16 +2,16 @@
 
 Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts during calls, keep your Mac awake, manage the battery display, and customize Command-Tab. You can also measure the screen, process Finder files in batches, save your clipboard to a file, and show system metrics in the menu bar.
 
-## 2.4.2 preview
+## 2.5.0 preview
 
 This branch includes the [redesigned menu](#use-the-menu) and the new pills below.
 
-- The default menu uses **Screenina Cappuccina**, **Skibidi Clipboard**, and **Ohio**. **Ohio** quits Utilipilled with ⌘Q.
+- The default menu uses **Screenina Cappuccina**, **Skibidi Clipboard**, and **Ohio**. The quit row shows ⌘Q in both modes, with badges tucked beside their submenu arrows.
 - Clipboard quick save uses the topmost Finder window, including when Finder is in the background or the window is on another display.
 - ScreenMogged calibration shows width, height, and diagonal in millimeters and inches.
 - Batch Compress shows resolution presets as `1080p` and `2160p`.
 
-The links under Install point to the current public release. To try 2.4.2, build this branch from source.
+The links under Install point to the current public release. To try 2.5.0, build this branch from source.
 
 ## Install
 

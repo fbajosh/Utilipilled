@@ -209,10 +209,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         loginItem = menu.addItem(withTitle: "Launch at login", action: #selector(login), keyEquivalent: "")
         workModeItem = menu.addItem(withTitle: workModeTitle, action: #selector(toggleWorkMode), keyEquivalent: "")
         menu.addItem(withTitle: "About Utilipilled…", action: #selector(about), keyEquivalent: "")
-        quitItem = menu.addItem(withTitle: quitTitle, action: #selector(quit), keyEquivalent: "q")
-        let modeShortcut = menu.addItem(withTitle: "", action: #selector(toggleWorkMode), keyEquivalent: "w")
-        modeShortcut.isHidden = true
-        modeShortcut.allowsKeyEquivalentWhenHidden = true
+        quitItem = menu.addItem(withTitle: quitTitle, action: #selector(quit), keyEquivalent: "")
+        // AppKit reserves a menu-wide column for visible shortcuts. Show the
+        // quit hint in the readout column and register its shortcut separately.
+        for (action, key) in [(#selector(toggleWorkMode), "w"), (#selector(quit), "q")] {
+            let shortcut = menu.addItem(withTitle: "", action: action, keyEquivalent: key)
+            shortcut.isHidden = true
+            shortcut.allowsKeyEquivalentWhenHidden = true
+        }
         for ownedMenu in [menu, notificationMenu, durations, thresholds, claudeMenu] {
             for entry in ownedMenu.items where entry.action != nil { entry.target = self }
         }
@@ -351,7 +355,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         updateSwitcherReadout()
         workModeItem.title = workModeTitle
         workModeItem.state = workMode ? .on : .off
-        quitItem.title = quitTitle
+        pillReadouts.update("⌘ Q", title: quitTitle, for: quitItem, isShortcut: true)
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
     }
