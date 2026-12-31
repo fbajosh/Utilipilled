@@ -47,7 +47,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
         keyboard.overview = { [weak self] in self?.controller.overview() }
         keyboard.hideSelected = { [weak self] in self?.controller.hideSelected() }
         keyboard.point = { [weak self] in self?.controller.point($0, click: $1) ?? false }
-        keyboard.onFailure = { [weak self] in self?.failed("Keyboard interception stopped. The native switcher is available; enable AuraSwitcher again to retry.") }
+        keyboard.onFailure = { [weak self] in self?.failed("Keyboard interception stopped. The native switcher is available; enable SwitcherRizz again to retry.") }
     }
 
     func start() {
@@ -77,7 +77,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
             errorMessage = nil; suspend(); return
         }
         guard availability.supported() else {
-            failed("AuraSwitcher's development preview currently supports macOS 26 and 27 on Apple silicon. macOS's native switcher remains available.")
+            failed("SwitcherRizz's development preview currently supports macOS 26 and 27 on Apple silicon. macOS's native switcher remains available.")
             return
         }
         // Only an explicit Enable action is allowed to prompt. Launch/wake never prompt.
@@ -97,7 +97,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
     private func resume() {
         guard defaults.bool(forKey: "switcherHider.enabled") else { return }
         guard availability.supported(), availability.nativeInterfacesAvailable(), availability.trusted() else {
-            failed("AuraSwitcher is unavailable on this configuration or needs Accessibility access. The native switcher remains available.")
+            failed("SwitcherRizz is unavailable on this configuration or needs Accessibility access. The native switcher remains available.")
             return
         }
         registry.refresh(initialOrder: registry.nativeOrderAvailable ? nil : NativeSwitcherServices.shared.initialApplicationOrder())
@@ -119,7 +119,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
 
     func checkAvailability() {
         if enabled && (!availability.trusted() || !keyboard.isRunning) {
-            failed("AuraSwitcher lost keyboard access. The native switcher is available; check Accessibility access and enable again.")
+            failed("SwitcherRizz lost keyboard access. The native switcher is available; check Accessibility access and enable again.")
         }
     }
 
@@ -206,7 +206,7 @@ final class SwitcherHiderPill: NSObject, NSMenuDelegate {
         setEnabled(!enabled)
         guard let errorMessage else { return }
         let alert = NSAlert()
-        alert.messageText = "AuraSwitcher could not be enabled"
+        alert.messageText = "SwitcherRizz could not be enabled"
         alert.informativeText = errorMessage
         alert.runModal()
     }

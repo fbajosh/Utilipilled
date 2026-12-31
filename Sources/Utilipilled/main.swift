@@ -92,16 +92,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var quitTitle: String { workMode ? "Quit Utilipilled" : "Ohio" }
     private var controlItems: [NSMenuItem] = []
     private let pillReadouts = PillMenuReadouts()
+    private let menuSelection = PillMenuSelection()
+    private var menuSelectionItem: NSMenuItem!
+    private var menuSelectionTitle: String { workMode ? "Menu selection" : "Menu backrooms" }
     private var pillNames: [String] {
-        workMode
-            ? ["Mute notifications on video", "Keep screen awake", "Hide battery info", "Organize switcher apps"]
-            : ["NotificationRot", "Screenina Cappuccina", "PowerYeeted", "AuraSwitcher"]
+        [MenuPill.notificationRot, .keepAwake, .powerYeeted, .appSwitcher].map { $0.title(workMode: workMode) }
     }
-    private var batchLabel: String { workMode ? "Batch Tools" : "BatchPlease" }
-    private var statisticsLabel: String { workMode ? "Activity Statistics" : "StatisticsSeven" }
-    private var rulerLabel: String { workMode ? "Screen ruler" : "ScreenMogged" }
-    private var claudeLabel: String { workMode ? "Claude usage target" : "ClaudeMaxxing" }
-    private var clipboardLabel: String { workMode ? "Clipboard length" : SkibidiClipboard.label }
+    private var batchLabel: String { MenuPill.batchTools.title(workMode: workMode) }
+    private var statisticsLabel: String { MenuPill.statistics.title(workMode: workMode) }
+    private var rulerLabel: String { MenuPill.screenRuler.title(workMode: workMode) }
+    private var claudeLabel: String { MenuPill.claudeTarget.title(workMode: workMode) }
+    private var clipboardLabel: String { MenuPill.clipboard.title(workMode: workMode) }
     private var titleItem: NSMenuItem!
     private var percentageItem: NSMenuItem!
     private var chargeSeparator: NSMenuItem!
@@ -134,9 +135,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         item.isVisible = true
         let menu = NSMenu()
         menuBarDisplay = MenuBarDisplayController(item: item)
-        func pill(_ title: String, submenu: NSMenu) -> NSMenuItem {
-            let entry = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+        func pill(_ id: MenuPill, submenu: NSMenu) -> NSMenuItem {
+            let entry = menu.addItem(withTitle: id.title(workMode: workMode), action: nil, keyEquivalent: "")
             entry.submenu = submenu
+            menuSelection.register(id, row: entry, workMode: workMode)
             return entry
         }
 
@@ -193,19 +195,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         thresholds.delegate = self
 
         controlItems = [
-            pill(pillNames[0], submenu: notificationMenu),
-            pill(pillNames[1], submenu: durations),
-            pill(pillNames[2], submenu: thresholds),
-            pill(pillNames[3], submenu: switcherHider.appsMenu)
+            pill(.notificationRot, submenu: notificationMenu),
+            pill(.keepAwake, submenu: durations),
+            pill(.powerYeeted, submenu: thresholds),
+            pill(.appSwitcher, submenu: switcherHider.appsMenu)
         ]
-        clipboardItem = pill(clipboardLabel, submenu: clipboardSaver.menu)
+        clipboardItem = pill(.clipboard, submenu: clipboardSaver.menu)
         let claudeMenu = NSMenu()
         claudeMenu.addItem(withTitle: "Set reset schedule…", action: #selector(editClaudeReset), keyEquivalent: "")
-        claudeTargetItem = pill(claudeLabel, submenu: claudeMenu)
-        batchItem = pill(batchLabel, submenu: batchPlease.menu)
-        statisticsItem = pill(statisticsLabel, submenu: menuBarDisplay.menu)
-        rulerItem = pill(rulerLabel, submenu: screenRuler.menu)
+        claudeTargetItem = pill(.claudeTarget, submenu: claudeMenu)
+        batchItem = pill(.batchTools, submenu: batchPlease.menu)
+        statisticsItem = pill(.statistics, submenu: menuBarDisplay.menu)
+        rulerItem = pill(.screenRuler, submenu: screenRuler.menu)
         menu.addItem(.separator())
+        menuSelectionItem = menu.addItem(withTitle: menuSelectionTitle, action: nil, keyEquivalent: "")
+        menuSelectionItem.submenu = menuSelection.menu
+        menuSelection.onChange = { [weak self] in self?.pillReadouts.layout() }
         loginItem = menu.addItem(withTitle: "Launch at login", action: #selector(login), keyEquivalent: "")
         workModeItem = menu.addItem(withTitle: workModeTitle, action: #selector(toggleWorkMode), keyEquivalent: "")
         menu.addItem(withTitle: "About Utilipilled…", action: #selector(about), keyEquivalent: "")
@@ -275,8 +280,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     }
     func menuWillOpen(_ menu: NSMenu) {
         guard menu === item.menu else { return }
-        refreshClipboardReadout()
+        if !clipboardItem.isHidden { refreshClipboardReadout() }
         claudeTargetTimer?.invalidate()
+        guard !claudeTargetItem.isHidden else { return }
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.updateClaudeReadout()
@@ -370,6 +376,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     @objc private func toggleWorkMode() {
         workMode.toggle()
         UserDefaults.standard.set(workMode, forKey: "workMode")
+        menuSelectionItem.title = menuSelectionTitle
+        menuSelection.updateTitles(workMode: workMode)
         batchItem.title = batchLabel
         statisticsItem.title = statisticsLabel
         rulerItem.title = rulerLabel

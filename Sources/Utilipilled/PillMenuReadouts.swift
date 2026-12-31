@@ -25,12 +25,13 @@ final class PillMenuReadouts {
         layout()
     }
 
-    private func layout() {
+    func layout() {
         let gap: CGFloat = 12
         let titleAttributes: [NSAttributedString.Key: Any] = [.font: titleFont]
         let badgeAttributes: [NSAttributedString.Key: Any] = [.font: badgeFont, .foregroundColor: NSColor.labelColor]
         let shortcutAttributes: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: NSColor.secondaryLabelColor]
-        let widths = rows.mapValues { row in
+        let visibleRows = rows.filter { !$0.key.isHidden }
+        let widths = visibleRows.mapValues { row in
             let titleWidth = (row.title as NSString).size(withAttributes: titleAttributes).width
             let attributes = row.isShortcut ? shortcutAttributes : badgeAttributes
             let textWidth = (row.readout as NSString).size(withAttributes: attributes).width
@@ -38,7 +39,7 @@ final class PillMenuReadouts {
         }
         let columnWidth = widths.values.map { ceil($0.title + gap + $0.readout) }.max() ?? 0
 
-        for (entry, row) in rows {
+        for (entry, row) in visibleRows {
             guard let width = widths[entry] else { continue }
             let trailingImage = NSImage(size: NSSize(width: width.readout, height: 16), flipped: false) { rect in
                 let attributes = row.isShortcut ? shortcutAttributes : badgeAttributes

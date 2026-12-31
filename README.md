@@ -7,6 +7,7 @@ Utilipilled is a macOS menu-bar app for small utilities. Its pills quiet alerts 
 This branch includes the [redesigned menu](#use-the-menu) and the new pills below.
 
 - The default menu uses **Screenina Cappuccina**, **Skibidi Clipboard**, and **Ohio**. The quit row shows ⌘Q in both modes, with badges tucked beside their submenu arrows.
+- **Menu backrooms** lets you choose which pills appear in the main menu. The app switcher pill is now **SwitcherRizz**.
 - Clipboard quick save uses the topmost Finder window, including when Finder is in the background or the window is on another display.
 - ScreenMogged calibration shows width, height, and diagonal in millimeters and inches.
 - Batch Compress shows resolution presets as `1080p` and `2160p`.
@@ -15,7 +16,7 @@ The links under Install point to the current public release. To try 2.5.0, build
 
 ## Install
 
-Requires macOS 13 or later and an Apple silicon Mac. AuraSwitcher is an opt-in preview for macOS 26 and 27.
+Requires macOS 13 or later and an Apple silicon Mac. SwitcherRizz is an opt-in preview for macOS 26 and 27.
 
 ```sh
 brew install --cask fbajosh/tools/utilipilled
@@ -35,16 +36,18 @@ Click the Utilipilled menu-bar icon. The menu lists each pill on its own row, wi
 | [NotificationRot](#notificationrot) | Mute notifications on video | Ready, Active, or Disabled | ⌘N |
 | [Screenina Cappuccina](#screenina-cappuccina) | Keep screen awake | Active or Inactive | ⌘C |
 | [PowerYeeted](#poweryeeted) | Hide battery info | Battery percentage and charging status when enabled | ⌘B |
-| [AuraSwitcher](#auraswitcher-preview) | Organize switcher apps | Number of running apps marked hidden, or Inactive | ⌘S |
+| [SwitcherRizz](#switcherrizz-preview) | Organize switcher apps | Number of running apps marked hidden, or Inactive | ⌘S |
 | [Skibidi Clipboard](#skibidi-clipboard) | Clipboard length | Character count or file size | |
 | [ClaudeMaxxing](#claudemaxxing) | Claude usage target | Percentage of the weekly window elapsed | |
-| [BatchPlease](#batchplease) | Batch Tools | | |
-| [StatisticsSeven](#statisticsseven) | Activity Statistics | | |
+| [BatchPlease](#batchplease) | Batch tools | | |
+| [StatisticsSeven](#statisticsseven) | Activity statistics | | |
 | [ScreenMogged](#screenmogged) | Screen ruler | | |
 
-Use **Launch at login**, **Normie mode**, **About Utilipilled…**, and **Ohio** at the bottom of the menu. Turn on **Normie mode** for plain-language pill names. The toggle then reads **Work mode**, and **Ohio** becomes **Quit Utilipilled**. Utilipilled remembers your choice. The shortcuts in the table work while the menu is open, as do ⌘W for the mode toggle and ⌘Q to quit. The quit row shows ⌘Q in both modes.
+Open **Menu backrooms**, above **Launch at login**, to choose which pills appear. All pills are checked by default. Uncheck a pill to hide its row and check it again to bring it back. Utilipilled remembers your selections across launches. Hiding a pill leaves its settings and shortcuts intact.
 
-The default icon switches to its active artwork when NotificationRot is suppressing alerts, Screenina Cappuccina or AuraSwitcher is enabled, or PowerYeeted is hiding a battery item. Hover over the icon or the selected StatisticsSeven display for details.
+Use **Launch at login**, **Normie mode**, **About Utilipilled…**, and **Ohio** at the bottom of the menu. Turn on **Normie mode** for plain-language pill names. The toggle then reads **Work mode**, **Menu backrooms** becomes **Menu selection**, and **Ohio** becomes **Quit Utilipilled**. Utilipilled remembers your choice. The shortcuts in the table work while the menu is open, as do ⌘W for the mode toggle and ⌘Q to quit. The quit row shows ⌘Q in both modes.
+
+The default icon switches to its active artwork when NotificationRot is suppressing alerts, Screenina Cappuccina or SwitcherRizz is enabled, or PowerYeeted is hiding a battery item. Hover over the icon or the selected StatisticsSeven display for details.
 
 ### NotificationRot
 
@@ -88,15 +91,15 @@ PowerYeeted starts disabled, with **90%**, **Always**, and **Percentage** select
 
 On supported Apple silicon Macs running macOS 26.4 or later in the 26 series, or macOS 27, **PowerYeeted → Charge to Full Now** appears when macOS offers a temporary charging override. The saved charge limit stays in place.
 
-### AuraSwitcher (preview)
+### SwitcherRizz (preview)
 
-AuraSwitcher replaces Command-Tab so you can hide or deprioritize apps. It's disabled by default and requires macOS 26 or 27 on Apple silicon. Choose **Enable**, grant Accessibility if prompted, then choose **Enable** again.
+SwitcherRizz replaces Command-Tab so you can hide or deprioritize apps. It's disabled by default and requires macOS 26 or 27 on Apple silicon. Choose **Enable**, grant Accessibility if prompted, then choose **Enable** again.
 
-Check apps under **AuraSwitcher → Running** or **Not running**. Your choices persist across relaunches and while AuraSwitcher is disabled. The **AuraSwitcher** badge counts checked running apps while the pill is active.
+Check apps under **SwitcherRizz → Running** or **Not running**. Your choices persist across relaunches and while SwitcherRizz is disabled. The **SwitcherRizz** badge counts checked running apps while the pill is active.
 
-**AuraSwitcher → Hide apps after** controls how long a checked app stays in the main switcher order after you switch away from it. Choose **0 seconds** (default), **10 seconds**, or **30 seconds**. With a delay set, the app stays in the main order while you use it, and each switch away starts a fresh countdown. When the timer expires, its usual hidden or deprioritized behavior resumes the next time you open the switcher.
+**SwitcherRizz → Hide apps after** controls how long a checked app stays in the main switcher order after you switch away from it. Choose **0 seconds** (default), **10 seconds**, or **30 seconds**. With a delay set, the app stays in the main order while you use it, and each switch away starts a fresh countdown. When the timer expires, its usual hidden or deprioritized behavior resumes the next time you open the switcher.
 
-Use **AuraSwitcher → Show hidden apps** to choose when checked apps appear:
+Use **SwitcherRizz → Show hidden apps** to choose when checked apps appear:
 
 | Setting | What happens |
 | --- | --- |
@@ -106,7 +109,7 @@ Use **AuraSwitcher → Show hidden apps** to choose when checked apps appear:
 | **At end of second cycle** | Reveal checked apps after two complete cycles. |
 | **Never** (default) | Keep checked apps out of the switcher. |
 
-Cycle counts reset when you release Command or cancel. Either direction counts, and reversing partway through a cycle backtracks. If every running app is checked, any mode that reveals them shows them immediately. If interception can't start or stops working, the native shortcut remains available. Some native behaviors are still being tested. [AuraSwitcher validation status](docs/SWITCHER_HIDER_VALIDATION.md).
+Cycle counts reset when you release Command or cancel. Either direction counts, and reversing partway through a cycle backtracks. If every running app is checked, any mode that reveals them shows them immediately. If interception can't start or stops working, the native shortcut remains available. Some native behaviors are still being tested. [SwitcherRizz validation status](docs/SWITCHER_HIDER_VALIDATION.md).
 
 ### Skibidi Clipboard
 
@@ -168,7 +171,7 @@ If both the app and helper are killed, reopening the app retries recovery.
 
 ## Privacy and permissions
 
-The app does not capture camera frames, record audio, read Messages data, or collect usage information. AuraSwitcher requests Accessibility only when you explicitly enable it; unrelated keyboard input is not stored or logged. The other pills do not need Accessibility. The app does not request Camera, Microphone, Screen Recording, Full Disk Access, notification or administrator permissions. The optional Weather and Air Quality displays send approximate coordinates to Open-Meteo when enabled. Automatic location optionally uses macOS Location Services.
+The app does not capture camera frames, record audio, read Messages data, or collect usage information. SwitcherRizz requests Accessibility only when you explicitly enable it; unrelated keyboard input is not stored or logged. The other pills do not need Accessibility. The app does not request Camera, Microphone, Screen Recording, Full Disk Access, notification or administrator permissions. The optional Weather and Air Quality displays send approximate coordinates to Open-Meteo when enabled. Automatic location optionally uses macOS Location Services.
 
 ## Update or uninstall
 
